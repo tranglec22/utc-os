@@ -61,6 +61,30 @@ export const ROOMS: Room[] = [
   { id: "settings", title: "Settings & Data", deck: "System", blurb: "World, import, and local data.", lighting: "neutral", status: "built", href: "/settings", nav: "more" },
 ];
 
+/**
+ * Room light colors for the directory and room glow.
+ * gold-warm, cool-violet, and the purple/gold family come from sampled
+ * bridge tokens; tactical, amber-safe, magenta-gold, and neutral are chosen
+ * tints that stay inside the purple-gold language.
+ */
+export const LIGHT_HEX: Record<Lighting, string> = {
+  "gold-warm": "#e9c188",
+  "cool-violet": "#8452cb",
+  "magenta-gold": "#c77aa8",
+  tactical: "#6f8fd6",
+  "amber-safe": "#d9a05b",
+  neutral: "#a9a197",
+};
+
+export const LIGHT_LABEL: Record<Lighting, string> = {
+  "gold-warm": "Warm gold",
+  "cool-violet": "Cool violet",
+  "magenta-gold": "Magenta gold",
+  tactical: "Tactical blue",
+  "amber-safe": "Amber safe",
+  neutral: "Neutral",
+};
+
 export function roomById(id: string): Room | undefined {
   return ROOMS.find((r) => r.id === id);
 }
