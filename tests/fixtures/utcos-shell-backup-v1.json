@@ -1,0 +1,25 @@
+{
+  "format": "utcos-shell-backup",
+  "version": 1,
+  "note": "UTC.OS reconstruction shell — fixture for data-preservation tests. No credential keys.",
+  "exportedAt": "2026-12-04T14:00:00.000Z",
+  "keys": {
+    "utcos-shell:world": "\"up2code\"",
+    "utcos-shell:activeAgent": "\"kara\"",
+    "utcos-shell:agentBeforeCreative": "\"margaret\"",
+    "utcos-shell:dockAgent": "\"auto\"",
+    "utcos-shell:today": "{\"focus\":\"Call the water office\",\"commitment\":\"Pay nothing without reading the bill\",\"keyTasks\":[\"Draft hardship follow-up\"],\"eveningReview\":\"\"}",
+    "utcos-shell:habits": "[{\"name\":\"Morning stretch\",\"streak\":4}]",
+    "utcos-shell:goals": "[{\"name\":\"Finish Phase 1 foundation\",\"done\":false}]",
+    "utcos-shell:lessons": "{\"1\":{\"progress\":\"started\",\"note\":\"Placeholder lesson\"}}",
+    "utcos-shell:chats": "{\"kara\":[{\"role\":\"user\",\"text\":\"help\"}]}",
+    "utcos-shell:leads": "{\"hacp-250-29-26\":{\"stage\":\"Reviewing\",\"note\":\"Verify dates\"}}",
+    "utcos-shell:skillRuns": "{\"Lead reply in ten minutes\":2}",
+    "utcos-shell:memories": "[{\"title\":\"Home base\",\"detail\":\"400 Cline St, East Pittsburgh\"}]",
+    "utcos-shell:knowledge": "[{\"title\":\"Job Radar is local\",\"detail\":\"Feed is a committed JSON file\"}]",
+    "utcos-shell:settings": "{\"routing\":{\"creative\":\"sauce\"},\"triggers\":{\"eveningReview\":true}}",
+    "utcos-shell:sauceDecisions": "[{\"decision\":\"Keep the coin flip\",\"at\":\"2026-12-04T14:00:00.000Z\"}]",
+    "utcos-shell:sauceProject": "\"UTC.OS\"",
+    "utcos-shell:voicePersona": "\"Kara\""
+  }
+}
