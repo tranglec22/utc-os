@@ -1,0 +1,75 @@
+# Feature-status matrix (spec sections 1–50)
+
+Recorded Friday, December 4, 2026 (America/New_York).
+Source of truth: Cody's 50-section Cosmic Mothership / UTC.OS V2 directive.
+Compared against repo `main` at `e0b9074` (the base of `experimental/mothership-v2`).
+Unmerged branches are noted, not treated as live.
+
+Status:
+
+- **Built** — real working code, verified by reading or running tests. Not re-tested in a browser unless said.
+- **Partial** — some real code, incomplete or not wired end-to-end.
+- **Stubbed** — on-screen placeholder, fixture, or mock data.
+- **Missing** — not found.
+
+This is a planning inventory, not an acceptance certificate.
+
+| # | Section | Status | Notes |
+|---|---------|--------|-------|
+| 1 | Primary mission | Partial | A reconstruction shell exists. It is not yet a unified personal OS. |
+| 2 | System architecture (four pillars) | Missing | Second Brain, Agent Command, Production Studio, and Operations Engine are not a shared system. No unified identity, permissions, event bus, or standard operating loop. |
+| 3 | Command Center | Stubbed | Home view with fixture counts, agent cards, and “Coming soon” tiles. No AXION console, briefing, approvals, or live system health. |
+| 4 | AXION master intelligence | Missing | The name does not appear in the code. Closest piece is a keyword router to five agents. |
+| 5 | Agent Command / Bot City | Stubbed | Team roster (core four + ten specialists) and a command dock. Pepper is missing. Server knows only Margaret, Kara, Jarvis, Sauce Sensei, and Bastion. Chats are a local helper, plus optional browser OpenAI or Agent Core if keys are saved. |
+| 6 | Multi-model AI engine | Missing | Server has one OpenAI-compatible adapter. No provider registry, no Grok / Claude / Gemini / local routing, no fallback, no cost budgets, no AXION orchestration. Browser still can store an OpenAI key, which section 37 forbids for production keys. |
+| 7 | Second Brain | Partial | Local Memory/Knowledge screens, a public JSON feed, and a real server memory API (remember, search, versions, Bastion review, daily rollup). No full private vault UI and no proven live database contents. |
+| 8 | Brain Map / knowledge graph | Stubbed | SVG map with 12 of 38 fixture nodes. Not a live graph and not 3D. |
+| 9 | Universal Inbox and capture | Partial | Server `ingestion_inbox` and review endpoints exist. No real inbox UI and no Gmail / Drive / other capture. |
+| 10 | File management (Google Drive) | Missing | Not on `main`. PR #18 (not merged) can play Drive share links and local audio files only. |
+| 11 | Mission Control | Missing | |
+| 12 | Agent Board | Missing | Team page is a roster, not a task board. |
+| 13 | Workflow Orchestrator | Missing | No workflow tables, workers, or queue. |
+| 14 | Skills Engine | Stubbed | Fixture skills with local “complete one run” counters. Skills are not executable. |
+| 15 | Action Center / approvals | Missing | Not on `main`. The unmerged release-command branch has a local, browser-only approval list for campaign drafts. |
+| 16 | Watchers and Autopilot | Missing | Closest pieces are GitHub Actions cron jobs (Job Radar, daily rollup). |
+| 17 | Today / personal operations | Built | Focus, commitment, tasks, evening review, habits, and goals, saved in `utcos-shell:` keys. |
+| 18 | UP2CODE business department | Stubbed | Forge and Lead Center. Lead stage and notes save locally. Estimate / contacted buttons are disabled. |
+| 19 | Job Radar / Lead Center | Partial | Reads `data/job-radar.json`. That file was last updated September 25, 2026. The six-hour workflow runs, but refresh needs a repo secret that is unverified. |
+| 20 | Luxury Forge / Product Forge | Stubbed | Form with an example fill and local-engine copy. |
+| 21 | Lil Wiz-Nap music department | Stubbed | Studio view is visual worlds plus a composer stub. A working player lives only on unmerged PR #18. |
+| 22 | Cosmic Jukebox | Missing | No VU meters or library wall on `main`. PR #18 has a local/IndexedDB player without an analyser. |
+| 23 | Audio Mastering Studio | Missing | |
+| 24 | Album Builder | Missing | Studio has an “Album” format label only. |
+| 25 | Dojo music video system | Missing | “Inside the Dojo” is a studio world name only. |
+| 26 | Audio Visualizer Studio | Missing | |
+| 27 | PhotoCraft image studio | Missing | |
+| 28 | Thumbnail Studio | Missing | Mockup view is a four-step stub. |
+| 29 | Social Command Center | Missing | No Metricool code. |
+| 30 | Release Management | Missing | Not on `main`. Unmerged release-command branch: local campaign drafts, no DistroKid or other platform API. |
+| 31 | Digital Product Suite | Missing | |
+| 32 | 100-Day Challenge | Missing | Lessons 1–10 are placeholder text with local notes. |
+| 33 | Survival Academy | Missing | Pepper and the academy are not in the app. Eighteen survival guides and the springs map exist outside this repo (see the migration plan). They are not logged into Second Brain. |
+| 34 | Money Center | Missing | Home “Profit” tile says Coming soon. |
+| 35 | Research Scout | Missing | Job Radar’s refresh script can call Grok search; that is a separate feed job, not this department. |
+| 36 | Connections and tool registry | Stubbed | Connections view. “Connected” labels for Lead Radar and live web search are hardcoded, not live checks, except the Agent Core test button. |
+| 37 | Connections Vault / Secret Vault | Partial | Server vault (`pgp_sym_encrypt`, `/v1/vault`, tests pass). UI is only a landing page. One shared access key. The browser still stores `aiKey` / `coreKey` in localStorage, which this section forbids for production secrets. |
+| 38 | Security and system administration | Partial | Bastion review on the server is real code. The Security screen is a local-check fixture. No admin accounts or audit UI. |
+| 39 | Voice operating system | Stubbed | Voice persona is saved. OpenAI voice is disabled. No speech recognition or spoken OS. |
+| 40 | Global Search / Ask UTC.OS | Stubbed | Client filter of fixture cards. Server has full-text memory search, not wired to this screen. |
+| 41 | Usage Command Center | Missing | |
+| 42 | Event bus and activity timeline | Partial | `agent_events` table exists. No event bus and no timeline UI. |
+| 43 | Visual design system | Partial | Current shell is obsidian and gold, not the year-3000 bridge. Starter tokens are in `DESIGN-ANCHOR.md` and are not applied. Reference image file is still pending. |
+| 44 | Android / Samsung Fold | Partial | Phone-first PWA with a service worker. No verified cover / unfolded / DeX layouts. Offline indicator not verified. |
+| 45 | Recommended technical foundation | Partial | Node, Express, PostgreSQL, PWA, GitHub Actions, and a basic MCP layer exist. Missing: TypeScript, React/Next.js, vector search, job queue, durable workers, SSE/WebSockets, multi-provider adapters, user auth. |
+| 46 | Database and data model | Partial | Tables: memories, memory_versions, ingestion_inbox, agent_events, vault_entries. Missing: users, sessions, agents, tasks, workflows, approvals, connections, usage, and pgvector. |
+| 47 | Development and branch strategy | Partial | Repo inspected; functional code vs stubs documented; assets and `utcos-shell:` format recorded; backup round-trip test added. This branch is the experimental line. Migration plan is in `MIGRATION-PLAN.md`. Later steps (new UI, backend integration, comparison) are not done. `main` is unchanged. |
+| 48 | Implementation priorities (phases 1–7) | Partial | Phase 1 is started (foundation docs, data-preservation check, design tokens). Phases 2–7 are not started. |
+| 49 | Acceptance testing | Partial | Backup round-trip tests pass locally (5/5). Server tests pass (15/15). Most acceptance items in the spec are not yet met. |
+| 50 | Final deliverables | Partial | Experimental branch, baseline inventory, feature matrix, migration plan, and a data-preservation test are underway. Schema migrations, setup/API docs, screenshots, and a side-by-side comparison are not done. |
+
+Counts on `main` (treating process sections 47–50 by current progress, not as “done”):
+
+- Built: 1 (Today)
+- Partial: 16
+- Stubbed: 12
+- Missing: 21
