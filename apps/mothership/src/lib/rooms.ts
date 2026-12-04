@@ -1,0 +1,81 @@
+export type Lighting =
+  | "gold-warm"
+  | "cool-violet"
+  | "magenta-gold"
+  | "tactical"
+  | "amber-safe"
+  | "neutral";
+
+export type RoomStatus = "built" | "placeholder";
+
+export type Room = {
+  id: string;
+  title: string;
+  deck: string;
+  blurb: string;
+  lighting: Lighting;
+  status: RoomStatus;
+  href: string;
+  nav?: "primary" | "more";
+  shortLabel?: string;
+};
+
+export const ROOMS: Room[] = [
+  { id: "command", title: "Command Center", deck: "Bridge", blurb: "AXION console, viewport, and agent ring.", lighting: "gold-warm", status: "built", href: "/", nav: "primary", shortLabel: "Command" },
+  { id: "bot-city", title: "Bot City", deck: "Agent Command", blurb: "Offices for every agent.", lighting: "cool-violet", status: "placeholder", href: "/rooms/bot-city", nav: "primary", shortLabel: "Crew" },
+  { id: "second-brain", title: "Second Brain", deck: "Memory", blurb: "Memories, knowledge, and the Brain Map.", lighting: "cool-violet", status: "placeholder", href: "/rooms/second-brain", nav: "more" },
+  { id: "inbox", title: "Universal Inbox", deck: "Capture", blurb: "Capture and review incoming work.", lighting: "neutral", status: "placeholder", href: "/rooms/inbox", nav: "more" },
+  { id: "files", title: "File Management", deck: "Capture", blurb: "Google Drive and local files.", lighting: "neutral", status: "placeholder", href: "/rooms/files", nav: "more" },
+  { id: "mission-control", title: "Mission Control", deck: "Operations", blurb: "Missions, deadlines, and briefs.", lighting: "gold-warm", status: "placeholder", href: "/rooms/mission-control", nav: "more" },
+  { id: "agent-board", title: "Agent Board", deck: "Agent Command", blurb: "Tasks across the crew.", lighting: "cool-violet", status: "placeholder", href: "/rooms/agent-board", nav: "more" },
+  { id: "workflows", title: "Workflow Orchestrator", deck: "Operations", blurb: "Durable workflows and runs.", lighting: "tactical", status: "placeholder", href: "/rooms/workflows", nav: "more" },
+  { id: "skills", title: "Skills Engine", deck: "Operations", blurb: "Executable skills and run history.", lighting: "gold-warm", status: "placeholder", href: "/rooms/skills", nav: "more" },
+  { id: "approvals", title: "Action Center", deck: "Operations", blurb: "Approvals before anything goes out.", lighting: "tactical", status: "placeholder", href: "/rooms/approvals", nav: "more" },
+  { id: "watchers", title: "Watchers & Autopilot", deck: "Operations", blurb: "Background watches and honest status.", lighting: "tactical", status: "placeholder", href: "/rooms/watchers", nav: "more" },
+  { id: "today", title: "Today", deck: "Personal", blurb: "Focus, habits, and the daily plan.", lighting: "gold-warm", status: "built", href: "/rooms/today", nav: "primary", shortLabel: "Today" },
+  { id: "up2code", title: "UP2CODE Ops", deck: "Business", blurb: "Contractor and business deck.", lighting: "tactical", status: "placeholder", href: "/rooms/up2code", nav: "primary", shortLabel: "UP2CODE" },
+  { id: "job-radar", title: "Job Radar", deck: "Business", blurb: "Pittsburgh lead radar.", lighting: "tactical", status: "placeholder", href: "/rooms/job-radar", nav: "more" },
+  { id: "forge", title: "Luxury Forge", deck: "Production", blurb: "Product development and verify work.", lighting: "gold-warm", status: "placeholder", href: "/rooms/forge", nav: "more" },
+  { id: "music", title: "Lil Wiz-Nap Music", deck: "Music", blurb: "Music deck home.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/music", nav: "primary", shortLabel: "Music" },
+  { id: "jukebox", title: "Cosmic Jukebox", deck: "Music", blurb: "Library and persistent playback.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/jukebox", nav: "more" },
+  { id: "mastering", title: "Audio Mastering", deck: "Music", blurb: "Mastering studio.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/mastering", nav: "more" },
+  { id: "album", title: "Album Builder", deck: "Music", blurb: "Album sequences and packaging.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/album", nav: "more" },
+  { id: "dojo", title: "Dojo Video", deck: "Music", blurb: "Dojo intro and music video system.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/dojo", nav: "more" },
+  { id: "visualizer", title: "Visualizer Studio", deck: "Music", blurb: "Audio visualizers.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/visualizer", nav: "more" },
+  { id: "photocraft", title: "PhotoCraft", deck: "Production", blurb: "Image studio.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/photocraft", nav: "more" },
+  { id: "thumbnails", title: "Thumbnail Studio", deck: "Production", blurb: "Thumbnails and covers.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/thumbnails", nav: "more" },
+  { id: "social", title: "Social Command", deck: "Release", blurb: "Social scheduling (Metricool later).", lighting: "tactical", status: "placeholder", href: "/rooms/social", nav: "more" },
+  { id: "releases", title: "Release Management", deck: "Release", blurb: "Distribution and release checklist.", lighting: "magenta-gold", status: "placeholder", href: "/rooms/releases", nav: "more" },
+  { id: "products", title: "Digital Products", deck: "Production", blurb: "Digital product suite.", lighting: "gold-warm", status: "placeholder", href: "/rooms/products", nav: "more" },
+  { id: "hundred-days", title: "100-Day Challenge", deck: "Personal", blurb: "The 100-day program.", lighting: "gold-warm", status: "placeholder", href: "/rooms/hundred-days", nav: "more" },
+  { id: "survival", title: "Survival Academy", deck: "Preparedness", blurb: "Pepper’s preparedness academy.", lighting: "amber-safe", status: "placeholder", href: "/rooms/survival", nav: "more" },
+  { id: "money", title: "Money Center", deck: "Operations", blurb: "Money and financial overview.", lighting: "gold-warm", status: "placeholder", href: "/rooms/money", nav: "more" },
+  { id: "research", title: "Research Scout", deck: "Operations", blurb: "Research and source-linked findings.", lighting: "cool-violet", status: "placeholder", href: "/rooms/research", nav: "more" },
+  { id: "connections", title: "Connections Registry", deck: "System", blurb: "Tools and connection status.", lighting: "tactical", status: "placeholder", href: "/rooms/connections", nav: "more" },
+  { id: "vault", title: "Connections Vault", deck: "System", blurb: "Server-side encrypted secrets.", lighting: "tactical", status: "placeholder", href: "/rooms/vault", nav: "more" },
+  { id: "security", title: "Security", deck: "System", blurb: "Bastion and system administration.", lighting: "tactical", status: "placeholder", href: "/rooms/security", nav: "more" },
+  { id: "voice", title: "Voice OS", deck: "System", blurb: "Spoken operating system.", lighting: "cool-violet", status: "placeholder", href: "/rooms/voice", nav: "more" },
+  { id: "search", title: "Global Search", deck: "System", blurb: "Ask UTC.OS and search memory.", lighting: "cool-violet", status: "placeholder", href: "/rooms/search", nav: "more" },
+  { id: "usage", title: "Usage Center", deck: "System", blurb: "Usage, cost, and budgets.", lighting: "tactical", status: "placeholder", href: "/rooms/usage", nav: "more" },
+  { id: "activity", title: "Activity Timeline", deck: "System", blurb: "Event bus and activity log.", lighting: "cool-violet", status: "placeholder", href: "/rooms/activity", nav: "more" },
+  { id: "settings", title: "Settings & Data", deck: "System", blurb: "World, import, and local data.", lighting: "neutral", status: "built", href: "/settings", nav: "more" },
+];
+
+export function roomById(id: string): Room | undefined {
+  return ROOMS.find((r) => r.id === id);
+}
+
+export function roomFromPath(pathname: string): Room {
+  if (pathname === "/" || pathname === "") return ROOMS[0];
+  if (pathname === "/settings" || pathname.startsWith("/settings/")) {
+    return roomById("settings")!;
+  }
+  const match = pathname.match(/^\/rooms\/([^/]+)/);
+  if (match) {
+    const found = roomById(match[1]);
+    if (found) return found;
+  }
+  return ROOMS[0];
+}
+
+export const PRIMARY_NAV = ROOMS.filter((r) => r.nav === "primary");
