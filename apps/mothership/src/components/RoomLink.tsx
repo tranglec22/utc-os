@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { navigateWithTransition } from "@/lib/navigate";
 
 export function RoomLink({
@@ -11,8 +11,10 @@ export function RoomLink({
   className,
   "data-active": dataActive,
   onNavigate,
+  style,
 }: {
   href: string;
+  style?: CSSProperties;
   children: ReactNode;
   className?: string;
   "data-active"?: string;
@@ -26,6 +28,7 @@ export function RoomLink({
       href={href}
       className={className}
       data-active={dataActive}
+      style={style}
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
           return;
