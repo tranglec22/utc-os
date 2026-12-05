@@ -1,13 +1,15 @@
 import { defineConfig, devices } from "@playwright/test";
 import { randomBytes, scryptSync } from "node:crypto";
+import { ensureE2eMedia } from "./tests/e2e-media";
 
 /**
  * Three local servers from the same build:
- *   :3100  owner login configured (TEST-ONLY passphrase, generated hash, random session key)
- *          plus a throwaway in-memory PGlite database, so rooms save "to database"
+ *   :3100  owner login configured (TEST-ONLY passphrase, generated hash, random session key),
+ *          plus a throwaway in-memory PGlite database so rooms save "to database",
+ *          plus a temp media folder of synthetic test tones for the music player
  *   :3101  nothing configured, to prove the app stays locked
  *   :3102  owner login configured, database NOT available (a remote URL is given and must be refused),
- *          so rooms fall back to "on this device"
+ *          so rooms fall back to "on this device"; no media folder, so the player shows its empty state
  * These values exist only for this local test run. They are not real credentials.
  */
 export const E2E_OWNER_EMAIL = "owner@mothership.test";
@@ -24,7 +26,12 @@ const blankAuth = {
   MOTHERSHIP_OWNER_PASSWORD_HASH: "",
   MOTHERSHIP_SESSION_SECRET: "",
   MOTHERSHIP_ALLOW_INSECURE_COOKIE: "",
+  // Music sources: blank unless a server below sets them.
+  MOTHERSHIP_MEDIA_DIR: "",
+  MOTHERSHIP_MEDIA_URLS: "",
+  MOTHERSHIP_MEDIA_MANIFEST: "",
 };
+const e2eMediaDir = ensureE2eMedia();
 
 const SESSION_SECRET = randomBytes(48).toString("base64url");
 const PASSWORD_HASH = testOnlyHash(E2E_OWNER_PASSPHRASE);
@@ -52,7 +59,7 @@ export default defineConfig({
       url: "http://127.0.0.1:3100/login",
       reuseExistingServer: false,
       timeout: 120000,
-      env: { ...ownerEnv, MOTHERSHIP_DATABASE_URL: "pglite://memory" },
+      env: { ...ownerEnv, MOTHERSHIP_DATABASE_URL: "pglite://memory", MOTHERSHIP_MEDIA_DIR: e2eMediaDir },
     },
     {
       command: "npx next start --port 3101",
