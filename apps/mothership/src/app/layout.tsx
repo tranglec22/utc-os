@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Cinzel, Outfit } from "next/font/google";
-import { Shell } from "@/components/Shell";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -18,6 +17,7 @@ const cinzel = Cinzel({
 
 export const metadata: Metadata = {
   title: "UTC.OS — Cosmic Mothership",
+  robots: { index: false, follow: false },
   description: "Experimental mothership v2. Not the live UTC.OS site.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
@@ -46,9 +46,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${outfit.variable} ${cinzel.variable}`}>
-      <body>
-        <Shell>{children}</Shell>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -9,7 +9,7 @@ import {
 } from "@/lib/backup";
 import { writeRaw } from "@/lib/store";
 
-export function SettingsScreen() {
+export function SettingsScreen({ children }: { children?: React.ReactNode }) {
   const [message, setMessage] = useState("");
   const [kind, setKind] = useState<"ok" | "err" | "">("");
 
@@ -58,6 +58,7 @@ export function SettingsScreen() {
       <p className="blurb">
         Import a UTC.OS shell backup (format utcos-shell-backup, version 1). Keys are copied into this app’s local store. The original utcos-shell: keys on this device are not deleted. OpenAI and Agent Core keys are never imported.
       </p>
+      {children}
       <div className="glass-panel stack">
         <h2>Import backup</h2>
         <div className="file-import">

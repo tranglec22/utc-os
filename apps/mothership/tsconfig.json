@@ -10,6 +10,7 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -40,6 +41,6 @@
     "node_modules",
     "tests",
     "playwright.config.ts",
-    "src/lib/backup.test.ts"
+    "src/**/*.test.ts"
   ]
 }
