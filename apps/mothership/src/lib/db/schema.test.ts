@@ -236,3 +236,18 @@ test("existing data survives: the legacy server schema migrates in place, nothin
   await db.query("INSERT INTO agent_events (agent_id, event_type) VALUES ('kara', 'route')");
   await db.close();
 });
+
+test("room_documents: workspace-scoped with row-level security, keys mirror shell names", async () => {
+  const db = await freshDb();
+  const { rows } = await db.query<{ relrowsecurity: boolean }>(
+    "SELECT relrowsecurity FROM pg_class WHERE relname = 'room_documents' AND relnamespace = 'public'::regnamespace",
+  );
+  assert.equal(rows[0].relrowsecurity, true);
+  await rejects(db, "INSERT INTO room_documents (workspace_id, key, value) VALUES ($1, 'bad key!', '{}')", [DEFAULT_WS]);
+  await rejects(db, "INSERT INTO room_documents (workspace_id, key, value, source) VALUES ($1, 'today', '{}', 'weird')", [DEFAULT_WS]);
+  await db.query("INSERT INTO room_documents (workspace_id, key, value) VALUES ($1, 'today', '{}')", [DEFAULT_WS]);
+  await db.query("UPDATE room_documents SET value = '{\"a\":1}' WHERE key = 'today'");
+  const { rows: after } = await db.query<{ updated_at: Date; created_at: Date }>("SELECT updated_at, created_at FROM room_documents");
+  assert.ok(after[0].updated_at >= after[0].created_at);
+  await db.close();
+});

@@ -115,3 +115,36 @@ export function parseBackupJson(text: string): { payload?: unknown; error?: stri
     return { error: "not-json" };
   }
 }
+
+/**
+ * Build a utcos-shell-backup file from this app's device store (and, optionally, database
+ * documents, which win over the device copy). Credential keys can never be in the output.
+ */
+export function buildBackup(
+  readStore: (storeKey: string) => string | null,
+  databaseKeys: Record<string, string> = {},
+  now: Date = new Date(),
+): BackupPayload {
+  const keys: Record<string, unknown> = {};
+  for (const suffix of DATA_KEY_SUFFIXES) {
+    const raw = readStore(STORE_PREFIX + suffix);
+    if (raw == null) continue;
+    try {
+      JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    keys[LEGACY_PREFIX + suffix] = raw;
+  }
+  for (const [key, value] of Object.entries(databaseKeys)) {
+    if (!key.startsWith(LEGACY_PREFIX) || DEVICE_PRIVATE_KEYS.includes(key) || typeof value !== "string") continue;
+    keys[key] = value;
+  }
+  return {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    note: "Exported from the UTC.OS Mothership app (experimental). Credentials are never included.",
+    exportedAt: now.toISOString(),
+    keys,
+  };
+}

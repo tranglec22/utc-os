@@ -10,6 +10,7 @@ import {
   LEGACY_PREFIX,
   STORE_PREFIX,
   applyImport,
+  buildBackup,
   collectImportEntries,
   mothershipKey,
 } from "./backup.ts";
@@ -68,4 +69,33 @@ test("cancelled or invalid imports change nothing", () => {
   assert.deepEqual(storage, original);
   assert.equal(applyImport(storage, fixture, { confirmed: false }).reason, "cancelled");
   assert.deepEqual(storage, original);
+});
+
+test("buildBackup exports device data and the result imports cleanly (round trip)", () => {
+  const store: Record<string, string> = {
+    [STORE_PREFIX + "today"]: JSON.stringify({ focus: "x" }),
+    [STORE_PREFIX + "habits"]: "{broken",
+    [STORE_PREFIX + "aiKey"]: JSON.stringify("never"),
+    "unrelated": "1",
+  };
+  const backup = buildBackup((k) => store[k] ?? null, {
+    [LEGACY_PREFIX + "goals"]: JSON.stringify([{ name: "g" }]),
+    [LEGACY_PREFIX + "aiKey"]: JSON.stringify("never"),
+    "other:key": '"x"',
+  });
+  assert.deepEqual(Object.keys(backup.keys).sort(), [LEGACY_PREFIX + "goals", LEGACY_PREFIX + "today"]);
+  const collected = collectImportEntries(backup);
+  assert.equal(collected.ok, true);
+  const target: Record<string, string> = {};
+  applyImport(target, backup);
+  assert.equal(target[STORE_PREFIX + "today"], JSON.stringify({ focus: "x" }));
+  assert.equal(target[STORE_PREFIX + "goals"], JSON.stringify([{ name: "g" }]));
+});
+
+test("database documents win over the device copy in an export", () => {
+  const backup = buildBackup(
+    (k) => (k === STORE_PREFIX + "today" ? JSON.stringify({ focus: "device" }) : null),
+    { [LEGACY_PREFIX + "today"]: JSON.stringify({ focus: "database" }) },
+  );
+  assert.equal(backup.keys[LEGACY_PREFIX + "today"], JSON.stringify({ focus: "database" }));
 });

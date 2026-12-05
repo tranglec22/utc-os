@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /**
  * Minimal, dependency-free SQL migration runner.
@@ -19,15 +20,16 @@ export type Migration = { id: string; sql: string; checksum: string };
 const FILE_PATTERN = /^\d{4}_[a-z0-9_]+\.sql$/;
 
 export function migrationsDir(): string {
-  return new URL("../../../db/migrations/", import.meta.url).pathname;
+  // Built from path pieces (not a literal URL) so the Next bundler does not try to trace the folder.
+  return join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "db", "migrations");
 }
 
 export function loadMigrations(dir = migrationsDir()): Migration[] {
-  return readdirSync(dir)
+  return readdirSync(/* turbopackIgnore: true */ dir)
     .filter((name) => FILE_PATTERN.test(name))
     .sort()
     .map((name) => {
-      const sql = readFileSync(join(dir, name), "utf8");
+      const sql = readFileSync(/* turbopackIgnore: true */ join(dir, name), "utf8");
       return { id: name.replace(/\.sql$/, ""), sql, checksum: createHash("sha256").update(sql).digest("hex") };
     });
 }
