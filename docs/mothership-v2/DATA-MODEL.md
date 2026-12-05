@@ -107,13 +107,25 @@ Local development is the default. A hosted Postgres path exists as code only (se
 | Workflow Orchestrator | `workflows` | Drafts only: a name and ordered steps. `enabled` is never turned on, the version bumps when steps change, and no run can start. `workflow_runs` stays empty. | `workflow-drafts` |
 | File Management | `files` | An index of names, types, sizes, and https links. File contents are never stored, there is no column for them. Google Drive is not an option (not connected). | `file-index` |
 
+**Rooms (part 3, added Saturday, December 5, 2026): Bot City, Action Center, Skills, Watchers** (migration `0012`). Approvals, Skills and Watchers use the same generic API (`/api/records/<approvals|skills|watchers>`). Bot City spans two tables and has its own routes: `GET /api/crew`, `POST /api/crew/seed`, `PATCH /api/crew/<slug>`, `POST /api/crew/copy`.
+
+| Room | Table | What it does (and doesn't) | Device fallback key |
+| --- | --- | --- | --- |
+| Bot City | `agents` + `agent_profiles` | Who the crew are (name, role, portrait status) comes from the roster in code. The database stores each agent's state (offline, paused, retired only) and a note. Adding the crew is an explicit button, everyone starts offline. `available` and `busy` are refused: no runtime exists. No AI connection is shown as connected. | `agent-offices` |
+| Action Center | `approvals` (+ `requested_by_slug`, `decided_by`, `device_ref`) | Requests are always created `pending`. The owner approves, rejects or cancels once. Decisions are final (a trigger refuses any later change) and record the owner's email and time. No delete. Nothing is executed or sent. Device copy imports pending requests only. | `approval-requests` |
+| Skills Engine | `skills` (+ `device_ref`) | Draft name, description, instructions; version bumps when instructions change; `enabled` never set. Names are unique across versions (409). | `skill-drafts` |
+| Watchers & Autopilot | `watchers` (new) | A watch list: kind (the ten spec kinds or custom), name, target, cadence. `enabled` and `last_run_at` are never set by the app, and a check constraint refuses `enabled` without a recorded run. Row-level security and `mothership_app` grants. | `watch-list` |
+
+- **Audit.** `agent.seed`, `agent.update`, `agent.device_copy`, `approval.create`, `approval.update`, `skill.*`, `watcher.*`, `<kind>.device_copy`. Details hold field names and enum values, never summaries, notes, instructions or targets.
+- **Races.** An update must carry the `rev` the screen last saw. A stale `rev` is a 409. For approvals the revision is the status, so only the first decision wins.
+
 - **Races.** An update must carry the `rev` the screen last saw. A stale `rev` is a 409, the screen says "This changed somewhere else", and reloads. (For the inbox, which has no `updated_at`, the revision is its status and notes.)
 - **Copy from this device.** `POST /api/records/<entity>/copy` validates every item first (one bad item copies nothing), ignores device-only fields (ids, workspace, rev), and keeps each device id in `device_ref` (the inbox uses the existing `source_ref`). A second copy skips what is already there.
 - **Audit.** Actions like `task.create`, `task.update`, `task.delete`, `inbox.update`, `workflow.create`, `file.create`, and `<kind>.device_copy`. Details hold field names and enum values (status, priority, assignee), never titles or text.
 - **Not part of the shell backup.** The old UTC.OS shell has no tasks, missions, inbox, workflows or file index, so these device keys are not in the backup export.
 - **Deletes are real.** Delete asks for confirmation and removes the row; the audit row stays.
 
-Rooms with no wiring yet: Bot City, Approvals, Skills, Watchers, Money, Research, Connections, Vault, Security, Voice, Search, Usage, Activity, and the other placeholders.
+Rooms with no wiring yet: Money, Research, Connections, Vault, Security, Voice, Search, Usage, Activity, and the other placeholders.
 
 **Request path.** Browser → `/api/...` route → proxy gate (401 without the owner cookie) → owner check again in the handler → same-origin check on writes → one transaction that runs `SET LOCAL ROLE mothership_app` and sets `app.workspace_id` → the query and its audit row. Row-level security therefore applies to every app query. If the role is missing the call fails.
 
