@@ -1,21 +1,14 @@
 import { BACKUP_FORMAT, BACKUP_VERSION, DATA_KEY_SUFFIXES, LEGACY_PREFIX, collectImportEntries } from "../backup.ts";
+import { DataError } from "./errors.ts";
 import { appendAudit, inWorkspace, type Queryable, type Runner } from "./tx.ts";
 
 /** Only the UTC.OS shell data keys can be stored. Credential keys are not in this list, ever. */
 export const DOCUMENT_KEYS: readonly string[] = DATA_KEY_SUFFIXES;
 export const MAX_DOCUMENT_BYTES = 256 * 1024;
 
-export type DocumentRecord = { key: string; value: unknown; version: number; updatedAt: string };
+export { DataError };
 
-export class DataError extends Error {
-  status: number;
-  code: string;
-  constructor(status: number, code: string, message: string) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
+export type DocumentRecord = { key: string; value: unknown; version: number; updatedAt: string };
 
 export function isDocumentKey(key: string): boolean {
   return DOCUMENT_KEYS.includes(key);
