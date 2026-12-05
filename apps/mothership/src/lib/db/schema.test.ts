@@ -153,6 +153,22 @@ test("RLS: the app role only sees and writes rows in its own workspace", async (
   await db.close();
 });
 
+test("RLS: watchers (migration 0012) are workspace scoped for the app role and cannot be switched on without a run", async () => {
+  const db = await freshDb();
+  const { rows } = await db.query<{ id: string }>("INSERT INTO workspaces (slug, name) VALUES ('other-w', 'Other') RETURNING id");
+  const other = rows[0].id;
+  const { rows: flags } = await db.query<{ relrowsecurity: boolean }>("SELECT relrowsecurity FROM pg_class WHERE relname = 'watchers'");
+  assert.equal(flags[0].relrowsecurity, true);
+  await db.query("INSERT INTO watchers (workspace_id, kind, name) VALUES ($1, 'custom', 'mine'), ($2, 'custom', 'theirs')", [DEFAULT_WS, other]);
+  await db.exec("SET ROLE mothership_app");
+  await db.query("SELECT set_config('app.workspace_id', $1, false)", [DEFAULT_WS]);
+  assert.deepEqual((await db.query<{ name: string }>("SELECT name FROM watchers")).rows.map((r) => r.name), ["mine"]);
+  await rejects(db, "INSERT INTO watchers (workspace_id, kind, name) VALUES ($1, 'custom', 'sneaky')", [other]);
+  await rejects(db, "UPDATE watchers SET enabled = true");
+  await db.exec("RESET ROLE");
+  await db.close();
+});
+
 test("owner-only: at most one owner user, and audit records are append-only", async () => {
   const db = await freshDb();
   await db.query("INSERT INTO users (email, role) VALUES ('owner@mothership.test', 'owner')");

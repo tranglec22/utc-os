@@ -21,7 +21,15 @@ type Spec = {
   refColumn: "device_ref" | "source_ref";
   refValue: (deviceId: string) => string;
   insert: (f: Fields) => Record<string, Value>;
-  update: (f: Fields) => Record<string, Value>;
+  update: (f: Fields, actor: string) => Record<string, Value>;
+  /** Extra condition an update must meet (for example: only a pending approval can be decided). */
+  updateWhere?: string;
+  /** Records that can never be deleted (approvals keep their history). */
+  noDelete?: boolean;
+  /** Slug must be unique across versions (workflows, skills). */
+  uniqueSlug?: boolean;
+  /** Which device items may be copied. Decided approvals are never imported as decisions. */
+  copyable?: (item: Record<string, unknown>) => boolean;
 };
 
 const REV_TS = "(extract(epoch from updated_at) * 1000000)::bigint::text";
@@ -119,6 +127,7 @@ const SPECS: Record<Entity, Spec> = {
     rev: REV_TS,
     refColumn: "device_ref",
     refValue: (id) => id,
+    uniqueSlug: true,
     // Workflows are saved as drafts. Nothing can run them yet, so `enabled` is never turned on here.
     insert: (f) => ({
       slug: slugify(f.name as string),
@@ -133,6 +142,92 @@ const SPECS: Record<Entity, Spec> = {
         out.definition = { steps: f.steps as string[] };
         out.version = { raw: "version + 1" };
       }
+      return out;
+    },
+  },
+  approvals: {
+    table: "approvals",
+    audit: "approval",
+    // Only pending requests can change, and then only once, so the status is the revision.
+    select: `id, subject_type AS "subjectType", summary, coalesce(payload ->> 'detail', '') AS detail,
+      requested_by_slug AS "requestedBySlug", status, decided_by AS "decidedBy", decided_at AS "decidedAt",
+      coalesce(reason, '') AS reason, created_at AS "createdAt", status AS rev`,
+    orderBy: "created_at DESC, id",
+    rev: "status",
+    refColumn: "device_ref",
+    refValue: (id) => id,
+    updateWhere: "status = 'pending'",
+    noDelete: true,
+    // A decision made on a device is not a decision in the database: only pending requests are copied.
+    copyable: (item) => item.status === undefined || item.status === "pending",
+    insert: (f) => ({
+      subject_type: f.subjectType as string,
+      subject_id: { raw: "gen_random_uuid()::text" },
+      summary: f.summary as string,
+      requested_by_slug: f.requestedBySlug as string | null,
+      payload: { detail: f.detail as string },
+      status: "pending",
+    }),
+    update: (f, actor) => {
+      const status = f.status as string;
+      const out: Record<string, Value> = { status, decided_at: { raw: "now()" } };
+      if ("reason" in f) out.reason = f.reason as string;
+      // Who decided is the signed-in owner. Cancelling a request is not an approval decision.
+      if (status === "approved" || status === "rejected") out.decided_by = actor;
+      return out;
+    },
+  },
+  skills: {
+    table: "skills",
+    audit: "skill",
+    select: `id, name, slug, coalesce(description, '') AS description,
+      coalesce(definition ->> 'instructions', '') AS instructions, version, enabled,
+      created_at AS "createdAt", ${REV_TS} AS rev`,
+    orderBy: "created_at DESC, id",
+    rev: REV_TS,
+    refColumn: "device_ref",
+    refValue: (id) => id,
+    uniqueSlug: true,
+    // Skills are saved as drafts. Nothing can execute them yet, so `enabled` is never turned on here.
+    insert: (f) => ({
+      slug: slugify(f.name as string),
+      name: f.name as string,
+      description: f.description as string,
+      definition: { instructions: f.instructions as string },
+      enabled: false,
+    }),
+    update: (f) => {
+      const out: Record<string, Value> = { updated_at: { raw: "now()" } };
+      if ("name" in f) out.name = f.name as string;
+      if ("description" in f) out.description = f.description as string;
+      if ("instructions" in f) {
+        out.definition = { instructions: f.instructions as string };
+        out.version = { raw: "version + 1" };
+      }
+      return out;
+    },
+  },
+  watchers: {
+    table: "watchers",
+    audit: "watcher",
+    select: `id, kind, name, target, cadence, notes, enabled, last_run_at AS "lastRunAt",
+      created_at AS "createdAt", ${REV_TS} AS rev`,
+    orderBy: "created_at DESC, id",
+    rev: REV_TS,
+    refColumn: "device_ref",
+    refValue: (id) => id,
+    // The list says what to watch. `enabled` is never set here: only a real background run could earn it.
+    insert: (f) => ({
+      kind: f.kind as string,
+      name: f.name as string,
+      target: f.target as string,
+      cadence: f.cadence as string,
+      notes: f.notes as string,
+      enabled: false,
+    }),
+    update: (f) => {
+      const out: Record<string, Value> = { updated_at: { raw: "now()" } };
+      for (const key of ["name", "target", "cadence", "notes"]) if (key in f) out[key] = f[key] as string;
       return out;
     },
   },
@@ -182,8 +277,8 @@ function bindValues(values: Record<string, Value>, startAt = 1) {
 type Row = Record<string, unknown>;
 function toRecord(row: Row): EntityRecord {
   const out: Row = { ...row };
-  if (out.createdAt instanceof Date) out.createdAt = out.createdAt.toISOString();
-  else if (typeof out.createdAt === "string") out.createdAt = new Date(out.createdAt).toISOString();
+  for (const key of Object.keys(out)) if (out[key] instanceof Date) out[key] = (out[key] as Date).toISOString();
+  if (typeof out.createdAt === "string") out.createdAt = new Date(out.createdAt).toISOString();
   if (typeof out.sizeBytes === "string") out.sizeBytes = Number(out.sizeBytes);
   return out as unknown as EntityRecord;
 }
@@ -197,10 +292,10 @@ export async function listRecords(db: Runner, ws: string, entity: Entity): Promi
 }
 
 async function insertOne(tx: Queryable, ws: string, spec: Spec, fields: Fields, ref?: string): Promise<EntityRecord> {
-  if (spec.table === "workflows") {
-    // The table only makes (slug, version) unique. The app treats a slug as one workflow whatever its version.
-    const taken = await tx.query("SELECT 1 FROM workflows WHERE slug = $1 LIMIT 1", [slugify(fields.name as string)]);
-    if (taken.rows.length) throw new DataError(409, "name-taken", "A workflow with that name already exists.");
+  if (spec.uniqueSlug) {
+    // The tables only make (slug, version) unique. The app treats a slug as one item whatever its version.
+    const taken = await tx.query(`SELECT 1 FROM ${spec.table} WHERE slug = $1 LIMIT 1`, [slugify(fields.name as string)]);
+    if (taken.rows.length) throw new DataError(409, "name-taken", "Something with that name already exists.");
   }
   const values: Record<string, Value> = { workspace_id: ws, ...spec.insert(fields) };
   if (ref) values[spec.refColumn] = spec.refValue(ref);
@@ -227,8 +322,8 @@ export async function createRecord(db: Runner, ws: string, actor: string, entity
     try {
       record = await insertOne(tx, ws, spec, fields);
     } catch (error) {
-      if (entity === "workflows" && isUniqueViolation(error)) {
-        throw new DataError(409, "name-taken", "A workflow with that name already exists.");
+      if (spec.uniqueSlug && isUniqueViolation(error)) {
+        throw new DataError(409, "name-taken", "Something with that name already exists.");
       }
       throw error;
     }
@@ -246,7 +341,7 @@ export async function createRecord(db: Runner, ws: string, actor: string, entity
 /** What the audit row keeps: which fields, sizes, and enum values. Never the free text. */
 function auditDetails(fields: Fields): Record<string, unknown> {
   const details: Record<string, unknown> = { fields: Object.keys(fields).filter((k) => !k.startsWith("__")) };
-  for (const key of ["status", "priority", "assigneeSlug", "leadAgentSlug", "storageProvider", "sensitivity"]) {
+  for (const key of ["status", "priority", "assigneeSlug", "leadAgentSlug", "storageProvider", "sensitivity", "subjectType", "requestedBySlug", "kind", "cadence"]) {
     if (key in fields) details[key] = fields[key];
   }
   return details;
@@ -268,18 +363,24 @@ export async function updateRecord(
   const spec = SPECS[entity];
   const fields = validatePatch(entity, input);
   return inWorkspace(db, ws, async (tx) => {
-    const values = spec.update(fields);
+    const values = spec.update(fields, actor);
     const { parts, params } = bindValues(values, 3);
     const { rows } = await tx.query<Row>(
       `UPDATE ${spec.table} SET ${parts.map((p) => `${p.column} = ${p.expr}`).join(", ")}
-       WHERE id = $1 AND (${spec.rev}) = $2
+       WHERE id = $1 AND (${spec.rev}) = $2${spec.updateWhere ? ` AND ${spec.updateWhere}` : ""}
        RETURNING ${spec.select}`,
       [id, expectedRev, ...params],
     );
     if (!rows.length) {
       const exists = await tx.query(`SELECT 1 FROM ${spec.table} WHERE id = $1`, [id]);
       if (exists.rows.length) {
-        throw new DataError(409, "version-conflict", "This changed somewhere else. Reload and try again.");
+        throw new DataError(
+          409,
+          "version-conflict",
+          spec.updateWhere
+            ? "This was already decided, or changed somewhere else. A decision is final. Reload to see it."
+            : "This changed somewhere else. Reload and try again.",
+        );
       }
       throw new DataError(404, "not-found", "No such record.");
     }
@@ -297,6 +398,7 @@ export async function updateRecord(
 export async function deleteRecord(db: Runner, ws: string, actor: string, entity: Entity, id: string): Promise<void> {
   assertId(id);
   const spec = SPECS[entity];
+  if (spec.noDelete) throw new DataError(403, "not-deletable", "These records are kept for the audit trail and cannot be deleted.");
   await inWorkspace(db, ws, async (tx) => {
     const { rows } = await tx.query<{ id: string }>(`DELETE FROM ${spec.table} WHERE id = $1 RETURNING id`, [id]);
     if (!rows.length) throw new DataError(404, "not-found", "No such record.");
@@ -315,7 +417,9 @@ export async function copyDeviceRecords(
   if (!Array.isArray(items) || items.length > 200) throw new DataError(400, "bad-items", "Send up to 200 records.");
   const spec = SPECS[entity];
   // Validate everything first so a bad item changes nothing.
-  const prepared = items.map((item) => {
+  const eligible = items.filter((item) => !spec.copyable || spec.copyable((item ?? {}) as Record<string, unknown>));
+  const ineligible = items.length - eligible.length;
+  const prepared = eligible.map((item) => {
     const rec = (item ?? {}) as Record<string, unknown>;
     const id = typeof rec.id === "string" && rec.id ? rec.id.slice(0, 80) : null;
     if (!id) throw new DataError(400, "id-required", "Each device record needs an id.");
@@ -324,7 +428,7 @@ export async function copyDeviceRecords(
   });
   return inWorkspace(db, ws, async (tx) => {
     let copied = 0;
-    let skipped = 0;
+    let skipped = ineligible;
     for (const { id, fields } of prepared) {
       const found = await tx.query(`SELECT 1 FROM ${spec.table} WHERE ${spec.refColumn} = $1 LIMIT 1`, [spec.refValue(id)]);
       if (found.rows.length) {
@@ -334,8 +438,8 @@ export async function copyDeviceRecords(
       try {
         await insertOne(tx, ws, spec, fields, id);
       } catch (error) {
-        if (entity === "workflows" && isUniqueViolation(error)) {
-          throw new DataError(409, "name-taken", "A workflow with the same name is already in the database.");
+        if (spec.uniqueSlug && isUniqueViolation(error)) {
+          throw new DataError(409, "name-taken", "Something with the same name is already in the database.");
         }
         throw error;
       }

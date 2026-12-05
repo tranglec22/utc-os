@@ -6,7 +6,7 @@ import { DataError } from "./errors.ts";
  * on-device fallback follow exactly the same rules.
  */
 
-export const ENTITIES = ["tasks", "missions", "inbox", "workflows", "files"] as const;
+export const ENTITIES = ["tasks", "missions", "inbox", "workflows", "files", "approvals", "skills", "watchers"] as const;
 export type Entity = (typeof ENTITIES)[number];
 export function isEntity(value: string): value is Entity {
   return (ENTITIES as readonly string[]).includes(value);
@@ -23,6 +23,16 @@ export const MISSION_STATUSES = ["planned", "active", "blocked", "done", "cancel
 export const INBOX_STATUSES = ["pending", "processing", "processed", "rejected"] as const;
 export const FILE_PROVIDERS = ["local-device", "other"] as const; // Google Drive is not connected
 export const FILE_SENSITIVITY = ["private", "public-safe"] as const;
+export const APPROVAL_SUBJECTS = ["external_message", "publish", "spend", "deploy", "data_deletion", "other"] as const;
+/** What an owner may do to a pending request. "pending" is never settable: asking is never approving. */
+export const APPROVAL_DECISIONS = ["approved", "rejected", "cancelled"] as const;
+export const WATCHER_KINDS = [
+  "project_deadline", "business_lead", "music_release", "file_sync", "subscription_renewal",
+  "financial_deadline", "connection_health", "system_failure", "research_update", "social_publishing", "custom",
+] as const;
+export const WATCHER_CADENCES = ["hourly", "daily", "weekly", "on_change"] as const;
+/** Agent states the app may set. "available" and "busy" need a real runtime to report them, and none exists. */
+export const CREW_STATES_SETTABLE = ["offline", "paused", "retired"] as const;
 
 export type Task = {
   id: string; title: string; detail: string; status: (typeof TASK_STATUSES)[number];
@@ -45,7 +55,21 @@ export type FileRecord = {
   storageProvider: (typeof FILE_PROVIDERS)[number]; externalRef: string | null;
   sensitivity: (typeof FILE_SENSITIVITY)[number]; createdAt: string; rev: string;
 };
-export type EntityRecord = Task | Mission | InboxItem | Workflow | FileRecord;
+export type Approval = {
+  id: string; subjectType: (typeof APPROVAL_SUBJECTS)[number]; summary: string; detail: string;
+  requestedBySlug: string | null; status: "pending" | "approved" | "rejected" | "expired" | "cancelled";
+  decidedBy: string | null; decidedAt: string | null; reason: string; createdAt: string; rev: string;
+};
+export type Skill = {
+  id: string; name: string; slug: string; description: string; instructions: string; version: number;
+  enabled: boolean; createdAt: string; rev: string;
+};
+export type Watcher = {
+  id: string; kind: (typeof WATCHER_KINDS)[number]; name: string; target: string;
+  cadence: (typeof WATCHER_CADENCES)[number]; notes: string; enabled: boolean; lastRunAt: string | null;
+  createdAt: string; rev: string;
+};
+export type EntityRecord = Task | Mission | InboxItem | Workflow | FileRecord | Approval | Skill | Watcher;
 
 type Input = Record<string, unknown>;
 const bad = (code: string, message: string) => new DataError(400, code, message);
@@ -137,6 +161,28 @@ export function validateCreate(entity: Entity, input: unknown): Fields {
       }
       return { name: text(i, "name", 120, { required: true, label: "Name" }), steps };
     }
+    case "approvals":
+      // No status field here on purpose: every request starts pending, whatever the caller sends.
+      return {
+        subjectType: choice(i, "subjectType", APPROVAL_SUBJECTS) ?? "other",
+        summary: text(i, "summary", 500, { required: true, label: "Summary" }),
+        detail: text(i, "detail", 5000) ?? "",
+        requestedBySlug: crew(i, "requestedBySlug") ?? null,
+      };
+    case "skills":
+      return {
+        name: text(i, "name", 120, { required: true, label: "Name" }),
+        description: text(i, "description", 500) ?? "",
+        instructions: text(i, "instructions", 10000) ?? "",
+      };
+    case "watchers":
+      return {
+        kind: choice(i, "kind", WATCHER_KINDS) ?? "custom",
+        name: text(i, "name", 120, { required: true, label: "Name" }),
+        target: text(i, "target", 300) ?? "",
+        cadence: choice(i, "cadence", WATCHER_CADENCES) ?? "daily",
+        notes: text(i, "notes", 2000) ?? "",
+      };
     case "files": {
       const provider = choice(i, "storageProvider", FILE_PROVIDERS) ?? "local-device";
       const name = text(i, "name", 255, { required: true, label: "File name" });
@@ -205,6 +251,25 @@ export function validatePatch(entity: Entity, input: unknown): Fields {
     case "files":
       if (i.name !== undefined) set("name", text(i, "name", 255, { required: true, label: "File name" }));
       set("sensitivity", choice(i, "sensitivity", FILE_SENSITIVITY));
+      break;
+    case "approvals": {
+      // The only change an owner can make is a decision, and only to approved, rejected or cancelled.
+      const status = choice(i, "status", APPROVAL_DECISIONS);
+      if (status === undefined) throw bad("status-required", "Choose approved, rejected or cancelled.");
+      set("status", status);
+      set("reason", text(i, "reason", 1000));
+      break;
+    }
+    case "skills":
+      if (i.name !== undefined) set("name", text(i, "name", 120, { required: true, label: "Name" }));
+      set("description", text(i, "description", 500));
+      set("instructions", text(i, "instructions", 10000));
+      break;
+    case "watchers":
+      if (i.name !== undefined) set("name", text(i, "name", 120, { required: true, label: "Name" }));
+      set("target", text(i, "target", 300));
+      set("cadence", choice(i, "cadence", WATCHER_CADENCES));
+      set("notes", text(i, "notes", 2000));
       break;
   }
   if (!Object.keys(out).length) throw bad("nothing-to-change", "No allowed fields to change.");
