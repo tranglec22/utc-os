@@ -1,12 +1,14 @@
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { ApprovalsScreen } from "@/components/rooms/ApprovalsScreen";
+import { BotCityScreen } from "@/components/rooms/BotCityScreen";
+import { SkillsScreen } from "@/components/rooms/SkillsScreen";
+import { WatchersScreen } from "@/components/rooms/WatchersScreen";
 import { AgentBoardScreen } from "@/components/rooms/AgentBoardScreen";
 import { FilesScreen } from "@/components/rooms/FilesScreen";
 import { InboxScreen } from "@/components/rooms/InboxScreen";
 import { MissionControlScreen } from "@/components/rooms/MissionControlScreen";
 import { WorkflowsScreen } from "@/components/rooms/WorkflowsScreen";
 import { MemoriesScreen } from "@/components/MemoriesScreen";
-import { AgentHint } from "@/components/AgentHint";
 import { MusicDeck } from "@/components/player/MusicDeck";
 import { RoomPlaceholder } from "@/components/RoomPlaceholder";
 import { TodayScreen } from "@/components/TodayScreen";
@@ -34,16 +36,9 @@ export default async function RoomPage({
   if (room.id === "workflows") return <WorkflowsScreen />;
   if (room.id === "files") return <FilesScreen />;
   if (room.id === "music" || room.id === "jukebox") return <MusicDeck room={room} />;
-  return (
-    <>
-      <RoomPlaceholder room={room} />
-      {room.id === "bot-city" ? (
-        <div className="room-page" style={{ paddingTop: 0 }}>
-          <Suspense>
-            <AgentHint />
-          </Suspense>
-        </div>
-      ) : null}
-    </>
-  );
+  if (room.id === "bot-city") return <BotCityScreen />;
+  if (room.id === "approvals") return <ApprovalsScreen />;
+  if (room.id === "skills") return <SkillsScreen />;
+  if (room.id === "watchers") return <WatchersScreen />;
+  return <RoomPlaceholder room={room} />;
 }

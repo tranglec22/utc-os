@@ -93,7 +93,7 @@ test("Agent Board: tasks saved on the device are flagged and copied only on requ
   await expect(page.locator('[data-status="in_progress"]').getByText("Phone-made task")).toBeVisible();
   expect(await device(page, "board-tasks")).toContain("Phone-made task");
   await page.getByRole("button", { name: /Copy this device’s tasks/ }).click();
-  await expect(page.getByText("1 were already there")).toBeVisible();
+  await expect(page.getByText("1 skipped (already there)")).toBeVisible();
   await expect(page.getByText("Phone-made task")).toHaveCount(1);
 });
 

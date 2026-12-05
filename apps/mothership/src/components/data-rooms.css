@@ -106,3 +106,38 @@
 .steps li { padding-left: 0; margin: 2px 0; }
 .steps li::before { display: none; }
 .memory-detail a, a.memory-detail { color: var(--ms-gold-bright); overflow-wrap: anywhere; }
+
+/* Bot City, Action Center, Skills, Watchers */
+.crew-card { align-items: flex-start; }
+.crew-card[data-focus="true"] { outline: 2px solid var(--ms-gold-bright); outline-offset: 2px; border-radius: 12px; }
+.crew-head { display: flex; gap: 10px; align-items: center; }
+.crew-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--ms-gold-line);
+  color: var(--ms-gold-bright);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.crew-edit { display: grid; gap: 8px; margin-top: 8px; width: 100%; }
+.crew-edit select, .crew-edit textarea { width: 100%; font: inherit; font-size: 16px; color: var(--ms-text); background: rgba(8, 5, 14, 0.55); border: 1px solid var(--ms-glass-border); border-radius: 12px; padding: 10px 12px; }
+.crew-edit select { min-height: 44px; }
+.status-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ms-glass-border);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ms-text-soft);
+}
+.status-tag[data-tone="pending"] { border-color: var(--ms-gold-line); color: var(--ms-gold-bright); }
+.status-tag[data-tone="off"] { color: var(--ms-text-muted); }
+.safety-note { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ms-gold-line); color: var(--ms-text-soft); font-size: 14px; }
+.list.editable li.wide { align-items: flex-start; }

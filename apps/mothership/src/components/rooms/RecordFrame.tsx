@@ -1,12 +1,23 @@
 "use client";
 
 import "../data-rooms.css";
-import type { Records } from "@/lib/useRecords";
-import type { EntityRecord } from "@/lib/data/entities";
+import type { Place } from "@/lib/storage-client";
 import { StorageBadge } from "../StorageBadge";
 
 /** The shared top of every record room: honest label, copy-from-device banner, errors. */
-export function RecordFrame<R extends EntityRecord>({
+/** What the frame needs from a room's data hook (records or crew). */
+export type FrameState = {
+  mode: "checking" | "database" | "device";
+  loading: boolean;
+  place: Place;
+  note: string;
+  busy: boolean;
+  error: string;
+  deviceCount: number;
+  copyDevice: () => Promise<void>;
+};
+
+export function RecordFrame({
   kicker,
   title,
   lighting,
@@ -19,7 +30,7 @@ export function RecordFrame<R extends EntityRecord>({
   title: string;
   lighting: string;
   blurb: string;
-  rec: Records<R>;
+  rec: FrameState;
   copyLabel: string;
   children: React.ReactNode;
 }) {

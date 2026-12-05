@@ -19,6 +19,9 @@ const DEVICE_KEY: Record<Entity, string> = {
   inbox: "inbox",
   workflows: "workflow-drafts",
   files: "file-index",
+  approvals: "approval-requests",
+  skills: "skill-drafts",
+  watchers: "watch-list",
 };
 
 type Mode = "checking" | "database" | "device";
@@ -192,6 +195,10 @@ export function useRecords<R extends EntityRecord>(entity: Entity): Records<R> {
       setBusy(true);
       setError("");
       try {
+        if (entity === "approvals") {
+          setError("Approval requests are kept for the record and cannot be deleted. Cancel one instead.");
+          return false;
+        }
         if (modeRef.current === "database") {
           const res = await apiJson<{ deleted: boolean }>(`/api/records/${entity}/${id}`, { method: "DELETE" });
           if (!res.ok) {
@@ -222,7 +229,7 @@ export function useRecords<R extends EntityRecord>(entity: Entity): Records<R> {
     });
     if (res.ok) {
       setNote(
-        `Copied ${res.data.copied} to the database${res.data.skipped ? `, ${res.data.skipped} were already there` : ""}. The copies on this device were left in place.`,
+        `Copied ${res.data.copied} to the database${res.data.skipped ? `, ${res.data.skipped} skipped (already there${entity === "approvals" ? " or already decided on this device" : ""})` : ""}. The copies on this device were left in place.`,
       );
       await loadDb();
     } else {
@@ -234,18 +241,32 @@ export function useRecords<R extends EntityRecord>(entity: Entity): Records<R> {
   return { mode, loading: mode === "checking", place, note, items, busy, error, deviceCount, create, update, remove, copyDevice };
 }
 
+const slugOf = (name: unknown) =>
+  String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 /** Device records have the same fields the database returns, so screens render both the same way. */
 function deviceShape<R extends EntityRecord>(entity: Entity, record: R): R {
   const r = record as unknown as Record<string, unknown>;
   if (entity === "inbox") return { ...r, sourceType: "manual" } as unknown as R;
-  if (entity === "workflows") {
-    return { ...r, slug: String(r.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), version: 1, enabled: false } as unknown as R;
-  }
+  if (entity === "workflows") return { ...r, slug: slugOf(r.name), version: 1, enabled: false } as unknown as R;
+  if (entity === "skills") return { ...r, slug: slugOf(r.name), version: 1, enabled: false } as unknown as R;
+  // A new request is always pending, whatever the draft said.
+  if (entity === "approvals") return { ...r, status: "pending", decidedBy: null, decidedAt: null, reason: "" } as unknown as R;
+  if (entity === "watchers") return { ...r, enabled: false, lastRunAt: null } as unknown as R;
   return record;
 }
 
 function applyDevicePatch<R extends EntityRecord>(entity: Entity, record: R, patch: Record<string, unknown>): R {
-  const next = { ...(record as unknown as Record<string, unknown>), ...patch };
+  const current = record as unknown as Record<string, unknown>;
+  // A decision is final, on the device too.
+  if (entity === "approvals" && current.status !== "pending") return record;
+  const next = { ...current, ...patch };
   if (entity === "workflows" && "steps" in patch) next.version = Number(next.version ?? 1) + 1;
+  if (entity === "skills" && "instructions" in patch) next.version = Number(next.version ?? 1) + 1;
+  if (entity === "approvals") {
+    next.decidedAt = new Date().toISOString();
+    // A decision made on a device is a note on that device. It authorizes nothing.
+    next.decidedBy = patch.status === "approved" || patch.status === "rejected" ? "this device" : null;
+  }
   return next as unknown as R;
 }
