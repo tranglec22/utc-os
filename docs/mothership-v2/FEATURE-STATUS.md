@@ -25,7 +25,7 @@ This is a planning inventory, not an acceptance certificate.
 | 7 | Second Brain | Partial | Local Memory/Knowledge screens, a public JSON feed, and a real server memory API (remember, search, versions, Bastion review, daily rollup). No full private vault UI and no proven live database contents. |
 | 8 | Brain Map / knowledge graph | Stubbed | SVG map with 12 of 38 fixture nodes. Not a live graph and not 3D. |
 | 9 | Universal Inbox and capture | Partial | Server `ingestion_inbox` and review endpoints exist. No real inbox UI and no Gmail / Drive / other capture. |
-| 10 | File management (Google Drive) | Missing | Not on `main`. PR #18 (not merged) can play Drive share links and local audio files only. |
+| 10 | File management (Google Drive) | Missing | No Drive file manager on this branch or on `main`. The music player on this branch can try a share link to one song (Google may refuse). PR #18, which first added that, stays unmerged. |
 | 11 | Mission Control | Missing | |
 | 12 | Agent Board | Missing | Team page is a roster, not a task board. |
 | 13 | Workflow Orchestrator | Missing | No workflow tables, workers, or queue. |
@@ -36,8 +36,8 @@ This is a planning inventory, not an acceptance certificate.
 | 18 | UP2CODE business department | Stubbed | Forge and Lead Center. Lead stage and notes save locally. Estimate / contacted buttons are disabled. |
 | 19 | Job Radar / Lead Center | Partial | Reads `data/job-radar.json`. That file was last updated September 25, 2026. The six-hour workflow runs, but refresh needs a repo secret that is unverified. |
 | 20 | Luxury Forge / Product Forge | Stubbed | Form with an example fill and local-engine copy. |
-| 21 | Lil Wiz-Nap music department | Stubbed | Studio view is visual worlds plus a composer stub. A working player lives only on unmerged PR #18. |
-| 22 | Cosmic Jukebox | Missing | No VU meters or library wall on `main`. PR #18 has a local/IndexedDB player without an analyser. |
+| 21 | Lil Wiz-Nap music department | Built (local) | Owner-gated music deck at `/rooms/music`: play/pause, next/previous, scrubber, queue, track info, cover-art slots, a mini player that stays put between rooms, and Media Session (lock screen) controls. Songs come from files picked on the device, a media folder, or a link list. Nothing is built in; an empty state is shown when there is no source. PR #18 stays unmerged; its ideas were reused, not merged. Unverified: real phone lock screen, Fold playback, real songs, Drive streaming, screen-off play, and it is not hosted. See `MUSIC-PLAYER.md`. |
+| 22 | Cosmic Jukebox | Built (local) | Same owner-gated player at `/rooms/jukebox`: library, queue, and the persistent mini player. No VU meters or library wall yet. Same unverified list as section 21. PR #18 stays unmerged. |
 | 23 | Audio Mastering Studio | Missing | |
 | 24 | Album Builder | Missing | Studio has an “Album” format label only. |
 | 25 | Dojo music video system | Missing | “Inside the Dojo” is a studio world name only. |
