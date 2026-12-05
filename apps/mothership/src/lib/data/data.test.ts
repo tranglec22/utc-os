@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { applyMigrations } from "../db/migrate.ts";
-import { readDbConfig } from "./db-config.ts";
+import { describeConnection, readDbConfig } from "./db-config.ts";
 import { isSameOrigin } from "../auth/origin.ts";
 import {
   DataError,
@@ -47,15 +47,44 @@ test("database config: only a local PGlite database is ever accepted", () => {
   assert.equal(readDbConfig({ MOTHERSHIP_DATABASE_URL: "sqlite:thing" }).kind, "invalid");
 });
 
-test("database config: remote URLs are refused, even with the allow flag (no driver exists)", () => {
+test("database config: a hosted address is refused unless Cody sets the flag", () => {
   const url = "postgres://app:s3cret@db.internal.test:5432/mothership";
   const refused = readDbConfig({ MOTHERSHIP_DATABASE_URL: url });
   assert.equal(refused.kind, "refused");
-  const flagged = readDbConfig({ MOTHERSHIP_DATABASE_URL: url, MOTHERSHIP_ALLOW_REMOTE_DB: "1" });
-  assert.equal(flagged.kind, "refused");
-  assert.match((flagged as { reason: string }).reason, /no remote database driver/);
+  assert.equal(readDbConfig({ MOTHERSHIP_DATABASE_URL: url, MOTHERSHIP_ALLOW_REMOTE_DB: "true" }).kind, "refused", "only exactly 1 counts");
+  assert.equal(readDbConfig({ MOTHERSHIP_ALLOW_REMOTE_DB: "1" }).kind, "none", "the flag alone connects to nothing");
   // The refusal text never repeats the URL (it may contain a password).
-  assert.ok(!JSON.stringify([refused, flagged]).includes("s3cret"));
+  assert.ok(!JSON.stringify(refused).includes("s3cret"));
+});
+
+test("database config: with the flag, a Postgres address is parsed and TLS stays mandatory", () => {
+  const flagged = (url: string) => readDbConfig({ MOTHERSHIP_DATABASE_URL: url, MOTHERSHIP_ALLOW_REMOTE_DB: "1" });
+  const ok = flagged("postgresql://cody:p%40ss%2Fword@ep-quiet-pond-123-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require");
+  assert.equal(ok.kind, "postgres");
+  assert.deepEqual((ok as { connection: unknown }).connection, {
+    host: "ep-quiet-pond-123-pooler.us-east-2.aws.neon.tech",
+    port: 5432,
+    user: "cody",
+    password: "p@ss/word",
+    database: "neondb",
+  });
+  assert.equal(flagged("postgres://u:p@db.test:6543/app").kind, "postgres", "no sslmode means TLS (the default)");
+  assert.equal(flagged("postgres://u:p@db.test/app?sslmode=verify-full").kind, "postgres");
+  for (const weak of ["disable", "allow", "prefer", "no-verify"]) {
+    const refused = flagged(`postgres://u:topsecret@db.test/app?sslmode=${weak}`);
+    assert.equal(refused.kind, "refused", `sslmode=${weak} is refused`);
+    assert.ok(!JSON.stringify(refused).includes("topsecret"));
+  }
+  assert.equal(flagged("postgres://u:p@db.test/app?host=/var/run/postgresql").kind, "refused");
+  assert.equal(flagged("postgres://u:p@db.test/app?sslrootcert=/tmp/x.pem").kind, "refused");
+  assert.equal(flagged("postgres://u:p@/app").kind, "refused");
+  assert.equal(flagged("postgres://:p@db.test/app").kind, "refused", "user required");
+  assert.equal(flagged("postgres://u:p@db.test").kind, "refused", "database required");
+  assert.equal(flagged("postgres://u:p@db.test:99999/app").kind, "refused");
+  assert.equal(flagged("mysql://u:p@db.test/app").kind, "refused");
+  // The example address in .env.example is a placeholder, so it counts as not configured.
+  assert.equal(flagged("postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require").kind, "none");
+  assert.equal(describeConnection((ok as { connection: Parameters<typeof describeConnection>[0] }).connection), "ep-quiet-pond-123-pooler.us-east-2.aws.neon.tech:5432/neondb");
 });
 
 test("same-origin check: cross-site browser writes are refused", () => {

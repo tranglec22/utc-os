@@ -20,10 +20,7 @@ export async function GET() {
       connected: true,
       kind: status.kind,
       migrations: status.migrations,
-      detail:
-        status.kind === "pglite-memory"
-          ? "Temporary local database. It is erased when the server stops."
-          : "Local development database on this server.",
+      detail: status.detail,
     },
     { headers },
   );
