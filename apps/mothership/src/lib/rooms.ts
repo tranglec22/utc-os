@@ -23,7 +23,7 @@ export type Room = {
 export const ROOMS: Room[] = [
   { id: "command", title: "Command Center", deck: "Bridge", blurb: "AXION console, viewport, and agent ring.", lighting: "gold-warm", status: "built", href: "/", nav: "primary", shortLabel: "Command" },
   { id: "bot-city", title: "Bot City", deck: "Agent Command", blurb: "Offices for every agent.", lighting: "cool-violet", status: "placeholder", href: "/rooms/bot-city", nav: "primary", shortLabel: "Crew" },
-  { id: "second-brain", title: "Second Brain", deck: "Memory", blurb: "Memories, knowledge, and the Brain Map.", lighting: "cool-violet", status: "placeholder", href: "/rooms/second-brain", nav: "more" },
+  { id: "second-brain", title: "Second Brain", deck: "Memory", blurb: "Memories, knowledge, and the Brain Map.", lighting: "cool-violet", status: "built", href: "/rooms/second-brain", nav: "more" },
   { id: "inbox", title: "Universal Inbox", deck: "Capture", blurb: "Capture and review incoming work.", lighting: "neutral", status: "placeholder", href: "/rooms/inbox", nav: "more" },
   { id: "files", title: "File Management", deck: "Capture", blurb: "Google Drive and local files.", lighting: "neutral", status: "placeholder", href: "/rooms/files", nav: "more" },
   { id: "mission-control", title: "Mission Control", deck: "Operations", blurb: "Missions, deadlines, and briefs.", lighting: "gold-warm", status: "placeholder", href: "/rooms/mission-control", nav: "more" },

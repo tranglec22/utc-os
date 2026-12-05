@@ -1,8 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { getItem } from "@/lib/store";
+import { useState } from "react";
+import { useRoomDocument } from "@/lib/useRoomDocument";
 import { RoomLink } from "./RoomLink";
+import { StorageBadge } from "./StorageBadge";
 
 type Today = {
   focus?: string;
@@ -14,107 +15,179 @@ type Today = {
 type Habit = { name: string; streak?: number };
 type Goal = { name: string; done?: boolean };
 
-function subscribe(onStoreChange: () => void) {
-  window.addEventListener("storage", onStoreChange);
-  window.addEventListener("utcos-mothership-store", onStoreChange);
-  return () => {
-    window.removeEventListener("storage", onStoreChange);
-    window.removeEventListener("utcos-mothership-store", onStoreChange);
-  };
+const EMPTY_TODAY: Today = {};
+const EMPTY_HABITS: Habit[] = [];
+const EMPTY_GOALS: Goal[] = [];
+
+function TodayEditor({ value, saving, onSave }: { value: Today; saving: boolean; onSave: (next: Today) => Promise<void> }) {
+  const [focus, setFocus] = useState(value.focus ?? "");
+  const [commitment, setCommitment] = useState(value.commitment ?? "");
+  const [tasks, setTasks] = useState((value.keyTasks ?? []).join("\n"));
+  const [review, setReview] = useState(value.eveningReview ?? "");
+
+  return (
+    <form
+      className="room-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void onSave({
+          ...value,
+          focus: focus.trim(),
+          commitment: commitment.trim(),
+          keyTasks: tasks.split("\n").map((t) => t.trim()).filter(Boolean),
+          eveningReview: review.trim(),
+        });
+      }}
+    >
+      <label>
+        <span>Focus</span>
+        <input value={focus} onChange={(e) => setFocus(e.target.value)} maxLength={300} placeholder="The one thing that matters today" />
+      </label>
+      <label>
+        <span>Commitment</span>
+        <input value={commitment} onChange={(e) => setCommitment(e.target.value)} maxLength={300} placeholder="What you are promising yourself" />
+      </label>
+      <label>
+        <span>Key tasks (one per line)</span>
+        <textarea value={tasks} onChange={(e) => setTasks(e.target.value)} rows={4} maxLength={4000} />
+      </label>
+      <label>
+        <span>Evening review</span>
+        <textarea value={review} onChange={(e) => setReview(e.target.value)} rows={3} maxLength={4000} />
+      </label>
+      <button className="btn" type="submit" disabled={saving}>
+        Save Today
+      </button>
+    </form>
+  );
 }
 
-type Snapshot = { today: Today | null; habits: Habit[]; goals: Goal[] };
-
-let cached: Snapshot & { raw: string } | null = null;
-
-function snapshot(): Snapshot {
-  const raw = [
-    window.localStorage.getItem("utcos-mothership:today"),
-    window.localStorage.getItem("utcos-mothership:habits"),
-    window.localStorage.getItem("utcos-mothership:goals"),
-  ].join("|");
-  if (cached && cached.raw === raw) return cached;
-  const next = {
-    today: getItem<Today | null>("today", null),
-    habits: getItem<Habit[]>("habits", []),
-    goals: getItem<Goal[]>("goals", []),
-    raw,
-  };
-  cached = next;
-  return next;
+function NameList<Item extends { name: string }>({
+  title,
+  items,
+  placeholder,
+  onChange,
+  render,
+  extra,
+}: {
+  title: string;
+  items: Item[];
+  placeholder: string;
+  onChange: (next: Item[]) => Promise<void>;
+  render: (item: Item) => string;
+  extra?: (item: Item, index: number) => React.ReactNode;
+}) {
+  const [draft, setDraft] = useState("");
+  return (
+    <section>
+      <h2>{title}</h2>
+      {items.length ? (
+        <ul className="list editable">
+          {items.map((item, index) => (
+            <li key={`${item.name}-${index}`}>
+              <span>{render(item)}</span>
+              <span className="row-actions">
+                {extra ? extra(item, index) : null}
+                <button type="button" className="btn-quiet" onClick={() => void onChange(items.filter((_, i) => i !== index))}>
+                  Remove
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty-note">None yet.</p>
+      )}
+      <form
+        className="inline-add"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const name = draft.trim();
+          if (!name) return;
+          void onChange([...items, { name } as Item]);
+          setDraft("");
+        }}
+      >
+        <input aria-label={`Add to ${title}`} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} maxLength={200} />
+        <button className="btn-quiet" type="submit">
+          Add
+        </button>
+      </form>
+    </section>
+  );
 }
-
-const empty: Snapshot = { today: null, habits: [], goals: [] };
 
 export function TodayScreen() {
-  const { today, habits, goals } = useSyncExternalStore(subscribe, snapshot, () => empty);
-  const hasAnything =
-    (today && (today.focus || today.commitment || (today.keyTasks && today.keyTasks.length))) ||
-    habits.length ||
-    goals.length;
+  const today = useRoomDocument<Today>("today", EMPTY_TODAY);
+  const habits = useRoomDocument<Habit[]>("habits", EMPTY_HABITS);
+  const goals = useRoomDocument<Goal[]>("goals", EMPTY_GOALS);
+
+  const loading = today.loading || habits.loading || goals.loading;
+  // Show the least-trusted place: if any part is only on the device, say so.
+  const docs = [today, habits, goals];
+  const place = docs.some((d) => d.place === "device-fallback")
+    ? "device-fallback"
+    : docs.every((d) => d.place === "database")
+      ? "database"
+      : docs.some((d) => d.place === "checking")
+        ? "checking"
+        : "device";
+  const note = docs.find((d) => d.place === "device-fallback")?.note ?? docs.find((d) => d.deviceOnly)?.note ?? today.note;
+  const pending = docs.filter((d) => d.deviceOnly);
+  const saving = docs.some((d) => d.saving);
 
   return (
     <article className="room-page" data-lighting="gold-warm">
       <p className="room-kicker">Personal</p>
       <h1>Today</h1>
       <p className="blurb">
-        This screen only shows data saved on this device, including anything imported from a UTC.OS shell backup. It does not fetch a server.
+        Your focus, commitment, habits and goals. They save to the database when this server has one connected. Otherwise they stay on this device, and the label below always says which.
       </p>
+      <StorageBadge place={place} note={note} saving={saving} />
       <div className="glass-panel stack">
-        {!hasAnything ? (
-          <p className="empty-note">
-            No Today data on this device yet. Import a shell backup in Settings if you have one, or come back when this room is fully built.
-          </p>
+        {pending.length ? (
+          <div className="storage-banner">
+            <p>Some of this is only on this device. Copy it to the database to keep it there.</p>
+            <button
+              className="btn"
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                for (const d of pending) void d.copyToDatabase();
+              }}
+            >
+              Copy this device’s Today data to the database
+            </button>
+          </div>
+        ) : null}
+        {loading ? (
+          <p className="empty-note">Loading…</p>
         ) : (
           <>
-            {today?.focus ? (
-              <section>
-                <h2>Focus</h2>
-                <p>{today.focus}</p>
-              </section>
-            ) : null}
-            {today?.commitment ? (
-              <section>
-                <h2>Commitment</h2>
-                <p>{today.commitment}</p>
-              </section>
-            ) : null}
-            {today?.keyTasks && today.keyTasks.length ? (
-              <section>
-                <h2>Key tasks</h2>
-                <ul className="list">
-                  {today.keyTasks.map((task) => (
-                    <li key={task}>{task}</li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            {habits.length ? (
-              <section>
-                <h2>Habits</h2>
-                <ul className="list">
-                  {habits.map((habit) => (
-                    <li key={habit.name}>
-                      {habit.name}
-                      {typeof habit.streak === "number" ? ` · streak ${habit.streak}` : ""}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-            {goals.length ? (
-              <section>
-                <h2>Goals</h2>
-                <ul className="list">
-                  {goals.map((goal) => (
-                    <li key={goal.name}>
-                      {goal.name}
-                      {goal.done ? " · done" : ""}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+            <TodayEditor value={today.value} saving={today.saving} onSave={today.save} />
+            <NameList<Habit>
+              title="Habits"
+              items={habits.value}
+              placeholder="Add a habit"
+              onChange={habits.save}
+              render={(h) => (typeof h.streak === "number" ? `${h.name} · streak ${h.streak}` : h.name)}
+            />
+            <NameList<Goal>
+              title="Goals"
+              items={goals.value}
+              placeholder="Add a goal"
+              onChange={goals.save}
+              render={(g) => (g.done ? `${g.name} · done` : g.name)}
+              extra={(goal, index) => (
+                <button
+                  type="button"
+                  className="btn-quiet"
+                  onClick={() => void goals.save(goals.value.map((g, i) => (i === index ? { ...g, done: !g.done } : g)))}
+                >
+                  {goal.done ? "Reopen" : "Mark done"}
+                </button>
+              )}
+            />
           </>
         )}
         <RoomLink href="/settings" className="btn">

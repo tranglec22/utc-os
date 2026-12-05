@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { MemoriesScreen } from "@/components/MemoriesScreen";
 import { AgentHint } from "@/components/AgentHint";
 import { RoomPlaceholder } from "@/components/RoomPlaceholder";
 import { TodayScreen } from "@/components/TodayScreen";
@@ -20,6 +21,7 @@ export default async function RoomPage({
   const room = roomById(slug);
   if (!room || room.id === "command" || room.id === "settings") notFound();
   if (room.id === "today") return <TodayScreen />;
+  if (room.id === "second-brain") return <MemoriesScreen />;
   return (
     <>
       <RoomPlaceholder room={room} />

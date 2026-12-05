@@ -1,0 +1,89 @@
+/* Styles for rooms that read and write real data (Today, Second Brain, Settings export).
+   Kept in its own file so it does not collide with other work on globals.css. */
+
+.storage-badge {
+  display: grid;
+  gap: 4px;
+  margin: var(--ms-space-4) 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--ms-glass-border);
+  background: var(--ms-glass);
+  font-size: 13px;
+  max-width: 62ch;
+}
+.storage-badge-label {
+  font-family: var(--ms-font-display);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.storage-badge[data-tone="db"] { border-color: rgba(150, 214, 160, 0.45); }
+.storage-badge[data-tone="db"] .storage-badge-label { color: #bfe6c4; }
+.storage-badge[data-tone="device"] { border-color: var(--ms-gold-hair); }
+.storage-badge[data-tone="device"] .storage-badge-label { color: var(--ms-gold-bright); }
+.storage-badge[data-place="device-fallback"] { border-color: rgba(240, 160, 140, 0.5); }
+.storage-badge[data-place="device-fallback"] .storage-badge-label { color: #f2b8a8; }
+.storage-badge-note { color: var(--ms-text-muted); line-height: 1.4; }
+
+.storage-banner {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed var(--ms-gold-line);
+  color: var(--ms-text-soft);
+  font-size: 14px;
+}
+
+.room-form { display: grid; gap: 12px; }
+.room-form label { display: grid; gap: 6px; }
+.room-form label > span {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ms-text-muted);
+}
+.room-form input,
+.room-form textarea,
+.inline-add input {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px; /* 16px stops phone browsers zooming the page on focus */
+  color: var(--ms-text);
+  background: rgba(8, 5, 14, 0.55);
+  border: 1px solid var(--ms-glass-border);
+  border-radius: 12px;
+}
+.room-form textarea { resize: vertical; }
+.room-form input:focus-visible,
+.room-form textarea:focus-visible,
+.inline-add input:focus-visible { outline: 2px solid var(--ms-gold-bright); outline-offset: 2px; }
+.room-form .btn { justify-self: start; }
+.room-form .btn[disabled], .btn[disabled] { opacity: 0.55; }
+
+.list.editable li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.list.editable li > span:first-child { flex: 1 1 14ch; min-width: 0; overflow-wrap: anywhere; }
+.memory-detail { display: block; margin-top: 2px; color: var(--ms-text-muted); font-size: 14px; white-space: pre-wrap; }
+.row-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.btn-quiet {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ms-glass-border);
+  background: transparent;
+  color: var(--ms-text-soft);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.btn-quiet:hover { border-color: var(--ms-gold-line); color: var(--ms-gold-bright); }
+.inline-add { display: flex; gap: 8px; margin-top: 10px; }
+.inline-add input { flex: 1; min-width: 0; }
+.blurb-small { color: var(--ms-text-muted); font-size: 14px; }
+@media (max-width: 420px) {
+  .inline-add { flex-direction: column; }
+  .room-form .btn { justify-self: stretch; }
+}
