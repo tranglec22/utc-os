@@ -1,5 +1,10 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { AgentBoardScreen } from "@/components/rooms/AgentBoardScreen";
+import { FilesScreen } from "@/components/rooms/FilesScreen";
+import { InboxScreen } from "@/components/rooms/InboxScreen";
+import { MissionControlScreen } from "@/components/rooms/MissionControlScreen";
+import { WorkflowsScreen } from "@/components/rooms/WorkflowsScreen";
 import { MemoriesScreen } from "@/components/MemoriesScreen";
 import { AgentHint } from "@/components/AgentHint";
 import { MusicDeck } from "@/components/player/MusicDeck";
@@ -23,6 +28,11 @@ export default async function RoomPage({
   if (!room || room.id === "command" || room.id === "settings") notFound();
   if (room.id === "today") return <TodayScreen />;
   if (room.id === "second-brain") return <MemoriesScreen />;
+  if (room.id === "agent-board") return <AgentBoardScreen />;
+  if (room.id === "mission-control") return <MissionControlScreen />;
+  if (room.id === "inbox") return <InboxScreen />;
+  if (room.id === "workflows") return <WorkflowsScreen />;
+  if (room.id === "files") return <FilesScreen />;
   if (room.id === "music" || room.id === "jukebox") return <MusicDeck room={room} />;
   return (
     <>
