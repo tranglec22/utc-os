@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AgentHint } from "@/components/AgentHint";
+import { MusicDeck } from "@/components/player/MusicDeck";
 import { RoomPlaceholder } from "@/components/RoomPlaceholder";
 import { TodayScreen } from "@/components/TodayScreen";
 import { ROOMS, roomById } from "@/lib/rooms";
@@ -20,6 +21,7 @@ export default async function RoomPage({
   const room = roomById(slug);
   if (!room || room.id === "command" || room.id === "settings") notFound();
   if (room.id === "today") return <TodayScreen />;
+  if (room.id === "music" || room.id === "jukebox") return <MusicDeck room={room} />;
   return (
     <>
       <RoomPlaceholder room={room} />

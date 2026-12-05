@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { usePathname } from "next/navigation";
 import { PRIMARY_NAV, roomFromPath } from "@/lib/rooms";
-import { MiniPlayer } from "./MiniPlayer";
+import { MiniPlayer } from "./player/MiniPlayer";
 import { OfflineIndicator } from "./OfflineIndicator";
 import { WorldCoin } from "./WorldCoin";
 import { RoomLink } from "./RoomLink";

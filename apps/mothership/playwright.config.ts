@@ -1,9 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 import { randomBytes, scryptSync } from "node:crypto";
+import { ensureE2eMedia } from "./tests/e2e-media";
 
 /**
- * Two local servers from the same build:
- *   :3100  owner login configured with a TEST-ONLY passphrase (generated hash, random session key)
+ * Local servers from the same build:
+ *   :3100  owner login configured with a TEST-ONLY passphrase (generated hash, random session key),
+ *          plus a temp media folder of synthetic test tones for the music player
+ *   :3102  same owner login, NO media configured: proves the player's honest empty state
  *   :3101  nothing configured, to prove the app stays locked
  * These values exist only for this local test run. They are not real credentials.
  */
@@ -21,7 +24,12 @@ const blankAuth = {
   MOTHERSHIP_OWNER_PASSWORD_HASH: "",
   MOTHERSHIP_SESSION_SECRET: "",
   MOTHERSHIP_ALLOW_INSECURE_COOKIE: "",
+  // Music sources: blank unless a server below sets them.
+  MOTHERSHIP_MEDIA_DIR: "",
+  MOTHERSHIP_MEDIA_URLS: "",
+  MOTHERSHIP_MEDIA_MANIFEST: "",
 };
+const e2eMediaDir = ensureE2eMedia();
 
 export default defineConfig({
   testDir: "./tests",
@@ -44,6 +52,20 @@ export default defineConfig({
         MOTHERSHIP_OWNER_PASSWORD_HASH: testOnlyHash(E2E_OWNER_PASSPHRASE),
         MOTHERSHIP_SESSION_SECRET: randomBytes(48).toString("base64url"),
         // Plain http on 127.0.0.1 during tests only.
+        MOTHERSHIP_ALLOW_INSECURE_COOKIE: "1",
+        MOTHERSHIP_MEDIA_DIR: e2eMediaDir,
+      },
+    },
+    {
+      command: "npx next start --port 3102",
+      url: "http://127.0.0.1:3102/login",
+      reuseExistingServer: false,
+      timeout: 120000,
+      env: {
+        ...blankAuth,
+        MOTHERSHIP_OWNER_EMAIL: E2E_OWNER_EMAIL,
+        MOTHERSHIP_OWNER_PASSWORD_HASH: testOnlyHash(E2E_OWNER_PASSPHRASE),
+        MOTHERSHIP_SESSION_SECRET: randomBytes(48).toString("base64url"),
         MOTHERSHIP_ALLOW_INSECURE_COOKIE: "1",
       },
     },
