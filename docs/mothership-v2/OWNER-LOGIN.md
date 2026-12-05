@@ -51,6 +51,6 @@ Hosting the app (Vercel, Render, or anything else) is a separate decision that n
 
 - Account recovery. If the passphrase is lost, you set a new hash with `npm run auth:hash`.
 - Multi-factor sign-in (passkey or authenticator app).
-- A shared rate-limit store. The limiter lives in one server process, so several instances would each count separately.
+- A shared rate-limit store. The limiter lives in one server process, so several instances (as on Vercel) would each count separately.
 - Saving sessions or the owner row in the database. The `users` table exists in the migrations, but login reads env vars today.
 - A sign-in audit trail. Data writes are audited (see `DATA-MODEL.md`), but sign-ins and failed sign-ins are not logged yet.

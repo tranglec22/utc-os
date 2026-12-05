@@ -150,7 +150,8 @@ test.describe("no database: honest device fallback", () => {
     const body = await status.json();
     expect(body.mode).toBe("device");
     expect(body.connected).toBe(false);
-    expect(body.reason).toMatch(/refused/i);
+    expect(body.reason).toMatch(/hosted databases are off/i);
+    expect(body.reason).toMatch(/nothing was contacted/i);
     // The refusal never leaks the URL or its password.
     expect(JSON.stringify(body)).not.toMatch(/not-a-real-password|db\.invalid/);
 

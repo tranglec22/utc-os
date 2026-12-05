@@ -6,9 +6,9 @@ Added Saturday, December 5, 2026 (America/New_York). Experimental branch only.
 
 ## Files
 
-- Migrations: `apps/mothership/db/migrations/0001_…` to `0010_…` (plain PostgreSQL 13+ SQL)
+- Migrations: `apps/mothership/db/migrations/0001_…` to `0011_…` (plain PostgreSQL 13+ SQL)
 - Runner: `apps/mothership/src/lib/db/migrate.ts` — each file runs in its own transaction and is recorded in `schema_migrations` with a SHA-256 checksum. Editing an applied file is refused.
-- Dev command: `npm run db:migrate` — applies to a local PGlite folder (`.data/pglite-dev`, gitignored). It cannot connect to a remote database. `npm run db:migrate -- --dry-run` lists pending files.
+- Dev command: `npm run db:migrate` — applies to a local PGlite folder (`.data/pglite-dev`, gitignored). It cannot connect to a remote database. `npm run db:migrate:remote` is the separate, guarded command for a hosted database (see `HOSTING.md`). `npm run db:migrate -- --dry-run` lists pending files.
 - Tests: `apps/mothership/src/lib/db/schema.test.ts`
 
 ## Spec 46 entity → table
@@ -49,6 +49,7 @@ Added Saturday, December 5, 2026 (America/New_York). Experimental branch only.
 | Snapshots | `snapshots` | 0008 |
 | Audit records | `audit_records` | 0001 |
 | *(not in section 46)* Room documents | `room_documents` | 0010 |
+| *(columns for the record rooms)* | `tasks.assignee_slug`, `missions.lead_agent_slug`, `device_ref` on tasks, missions, workflows, files | 0011 |
 
 ## Stable identifiers
 
@@ -84,11 +85,11 @@ The existing `server/db/schema.sql` tables (`memories`, `memory_versions`, `inge
 
 ## How the app uses the database (added Saturday, December 5, 2026, America/New_York)
 
-Still local development only. Nothing here connects to a real or remote database.
+Local development is the default. A hosted Postgres path exists as code only (see `HOSTING.md`); nothing here has connected to a real or remote database.
 
-**Turning it on locally.** Set `MOTHERSHIP_DATABASE_URL=pglite://memory` (throwaway) or `pglite:.data/pglite-app` (a local folder) in the server environment. The first request opens it and applies any missing migrations. Without it, rooms save on the device. A `postgres://` URL is **refused** with a plain-words reason and never contacted. Even with `MOTHERSHIP_ALLOW_REMOTE_DB=1` (a flag only Cody sets, later) it stays "not connected", because this build has no remote driver.
+**Turning it on locally.** Set `MOTHERSHIP_DATABASE_URL=pglite://memory` (throwaway) or `pglite:.data/pglite-app` (a local folder) in the server environment. The first request opens it and applies any missing migrations. Without it, rooms save on the device. A `postgres://` URL is **refused** with a plain-words reason and never contacted, unless `MOTHERSHIP_ALLOW_REMOTE_DB=1` is also set (a flag only Cody sets, later). With both set, the app uses the hosted Postgres driver (`pg`) with TLS required and verified, never changes the schema itself (migrations are run on purpose with `npm run db:migrate:remote`), and reports "not connected" with the reason if the database is behind, the restricted role isn't usable, or TLS can't be verified. On Vercel, PGlite is refused because there is no persistent disk. Migration `0011` adds a few columns the new rooms need (`assignee_slug`, `lead_agent_slug`, `device_ref`) and tries to grant `mothership_app` to the migration user.
 
-**Rooms.**
+**Rooms (part 1: Today, Second Brain, Settings).**
 
 | Room | Database | Device fallback |
 | --- | --- | --- |
@@ -96,7 +97,23 @@ Still local development only. Nothing here connects to a real or remote database
 | Second Brain (memories only) | existing `memories` table, `source = 'mothership'` | Browser key `memories`, in the shell's own shape |
 | Settings: backup import and export | `room_documents`, one row per shell data key | Device store only |
 
-Every other room is still a placeholder with no data.
+**Rooms (part 2, added Saturday, December 5, 2026): the record rooms.** One generic, table-driven API (`/api/records/<tasks|missions|inbox|workflows|files>`) serves five rooms. Rules shared with Today and Second Brain: owner session, same-origin on writes, the `mothership_app` role with row-level security, an audit row in the same transaction as every write, and device fallback with an honest label.
+
+| Room | Table | What it does (and doesn't) | Device fallback key |
+| --- | --- | --- | --- |
+| Agent Board | `tasks` (+ `assignee_slug`) | Add, assign to a crew member, set priority 1-5, move between statuses, delete. No agent picks a task up. | `board-tasks` |
+| Mission Control | `missions` (+ `lead_agent_slug`) | Add with objective and lead, set status, delete. No deadlines, briefs or progress. | `missions` |
+| Universal Inbox | `ingestion_inbox` (existing table) | Capture a typed note, mark processed or rejected, reopen, delete. `bastion_state` is never changed: nothing marks a review that did not happen. | `inbox` |
+| Workflow Orchestrator | `workflows` | Drafts only: a name and ordered steps. `enabled` is never turned on, the version bumps when steps change, and no run can start. `workflow_runs` stays empty. | `workflow-drafts` |
+| File Management | `files` | An index of names, types, sizes, and https links. File contents are never stored, there is no column for them. Google Drive is not an option (not connected). | `file-index` |
+
+- **Races.** An update must carry the `rev` the screen last saw. A stale `rev` is a 409, the screen says "This changed somewhere else", and reloads. (For the inbox, which has no `updated_at`, the revision is its status and notes.)
+- **Copy from this device.** `POST /api/records/<entity>/copy` validates every item first (one bad item copies nothing), ignores device-only fields (ids, workspace, rev), and keeps each device id in `device_ref` (the inbox uses the existing `source_ref`). A second copy skips what is already there.
+- **Audit.** Actions like `task.create`, `task.update`, `task.delete`, `inbox.update`, `workflow.create`, `file.create`, and `<kind>.device_copy`. Details hold field names and enum values (status, priority, assignee), never titles or text.
+- **Not part of the shell backup.** The old UTC.OS shell has no tasks, missions, inbox, workflows or file index, so these device keys are not in the backup export.
+- **Deletes are real.** Delete asks for confirmation and removes the row; the audit row stays.
+
+Rooms with no wiring yet: Bot City, Approvals, Skills, Watchers, Money, Research, Connections, Vault, Security, Voice, Search, Usage, Activity, and the other placeholders.
 
 **Request path.** Browser → `/api/...` route → proxy gate (401 without the owner cookie) → owner check again in the handler → same-origin check on writes → one transaction that runs `SET LOCAL ROLE mothership_app` and sets `app.workspace_id` → the query and its audit row. Row-level security therefore applies to every app query. If the role is missing the call fails.
 
@@ -114,10 +131,10 @@ Every other room is still a placeholder with no data.
 
 ## Not done yet
 
-- Not applied to any real database. Choosing and creating one (Neon, Supabase, Render Postgres, or other) is Cody's decision.
+- Not applied to any real database. Choosing and creating one (Neon, Supabase, Render Postgres, or other) is Cody's decision. The hosted driver is written and tested against a local TLS stand-in only; real Neon and Vercel are Unverified. See `HOSTING.md`.
 - Only Today, Second Brain (memories) and backup import/export use the database (see below). Every other room is still a placeholder.
 - Memory version history (`memory_versions`) is not written by the new app code yet.
-- Agent Board, Mission Control, and every other room still have no database wiring. Tasks, missions, projects, and the rest of the tables exist but no screen uses them.
+- Rooms still without database wiring: Bot City, Approvals, Skills, Watchers, and the other placeholders. Projects, approvals, connections, tools, leads, estimates and the music tables exist but no screen uses them yet.
 - No pgvector or embeddings. Vector search is a later migration.
 - Cross-table workspace consistency (for example, a task's project being in the same workspace) is enforced by RLS on writes through the app role, not by composite foreign keys.
 - Not tested on a real Postgres server, only on PGlite (Postgres 19 in WebAssembly). The SQL is plain Postgres, but managed providers may restrict `CREATE ROLE`. Migration 0009 then logs a notice and you create the role with the provider's own tools.

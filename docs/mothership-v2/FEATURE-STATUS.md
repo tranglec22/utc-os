@@ -105,8 +105,15 @@ Extra status words used here:
 | 46 | Second Brain room (memories) on the database | Partial | Add, list, archive, copy from device. Memories only: no knowledge library, no Brain Map, no search, no version history. |
 | 46 | Settings backup import/export | Built (local) | Import goes to the device and, if connected, the database. Export rebuilds a shell backup from the device and database. Credentials never imported or exported. Round-trip tested. |
 | 46 | Device fallback | Built (local) | With no database, or if a write fails, data is kept on the device with an honest label. Nothing is moved to the database without the owner pressing Copy. |
-| 46 | Other rooms on the database | Missing | Agent Board, Mission Control, Workflows, Files, Inbox and the rest are still placeholders. Their tables exist but no screen uses them. |
-| 46 | Remote database | Not connected | `postgres://` URLs are refused. There is no remote driver, and remote use would need a flag only Cody sets. No real database exists. |
+| 9 | Universal Inbox on the database | Partial | Capture a typed note, mark processed or rejected, reopen, delete. Uses the existing `ingestion_inbox` table. Only things typed in by hand: no email, Drive or form capture, and Bastion review is not connected (never marked). Database or device, honestly labelled. |
+| 10 | File Management on the database | Partial | An index of names, types, sizes and https links (file contents are never stored). Google Drive is Not connected. No upload, preview or search. |
+| 11 | Mission Control on the database | Partial | Missions with objective, lead and status. No deadlines, briefs, progress, or agent execution. |
+| 12 | Agent Board on the database | Partial | Tasks with assignee, priority and status, moved by hand. No agent picks tasks up or works them. |
+| 46 | Workflow Orchestrator drafts on the database | Partial | Draft workflows (name and steps) saved with versions. Nothing can run, schedule or send: the engine, runs, retries and approvals are Not built. |
+| 46 | Record-room API hardening | Built (local) | One API for five rooms. Owner session, same-origin on writes, restricted role with row-level security, an audit row per write, a 409 on a stale `rev`, idempotent copy from device. 10 unit tests and 10 browser tests. |
+| 46 | Other rooms on the database | Missing | Bot City, Approvals, Skills, Watchers and the rest are still placeholders. |
+| 46 | Hosted Postgres driver (Vercel + Neon plan) | Unverified | Code and `HOSTING.md` only. Used only with `MOTHERSHIP_ALLOW_REMOTE_DB=1` and a `postgres://` address. TLS required and verified, schema never changed by the app (`npm run db:migrate:remote` is run by hand), restricted role enforced. Tested against a local TLS stand-in (untrusted cert refused, no-TLS refused, migrations, data layer, rollback). Never run against real Neon or Vercel. |
+| 46 | Remote database account | Not connected | No Neon or Vercel account exists and none was created. Cody creates them himself. |
 | 46 | Database on a real host | Unverified | The local PGlite database lives on the server's disk or in memory. A host with no persistent disk would lose it. Not tried on any real host. |
 | 46 | Real Postgres server compatibility | Unverified | Tested on PGlite only (Postgres 19 in WebAssembly). Managed hosts may block `CREATE ROLE`; migration 0009 handles that with a notice. |
 | 46 | Vector search | Missing | No pgvector yet. |
