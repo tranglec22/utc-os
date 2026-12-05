@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { signIn } from "./helpers";
 
 const outDir = process.env.SCREEN_DIR ?? "/workspace/utc-os-v2-notes/screens/v2";
 
@@ -37,6 +38,7 @@ async function endTransition(page: Page) {
 }
 
 test("v2 screens: Fold cover, unfolded, DeX, transitions, hologram, directory", async ({ page, browser }) => {
+  await signIn(page);
   for (const [name, w, h] of [
     ["cover-375x800", 375, 800],
     ["unfolded-768x900", 768, 900],
@@ -110,6 +112,7 @@ test("v2 screens: Fold cover, unfolded, DeX, transitions, hologram, directory", 
   // Hologram close-up at high pixel density.
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 3 });
   const close = await ctx.newPage();
+  await signIn(close);
   await close.goto("/");
   await expect(close.getByRole("heading", { name: "AXION" })).toBeVisible();
   await settle(close);
