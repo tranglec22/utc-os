@@ -73,3 +73,33 @@ Counts on `main` (treating process sections 47–50 by current progress, not as 
 - Partial: 16
 - Stubbed: 12
 - Missing: 21
+
+
+## `experimental/mothership-v2` status (updated Saturday, December 5, 2026, America/New_York)
+
+The matrix above describes `main`. This section tracks what the v2 branch adds. Nothing here is deployed.
+
+Extra status words used here:
+
+- **Built (local)** — real code, verified by tests run on the dev box. Not running on any real host.
+- **Unverified** — written, but not checked against a real provider or a real deployment.
+- **Not connected** — needs an account, keys, or a server that doesn't exist yet. The app says so instead of pretending.
+
+| # | Area | Status | Notes |
+| --- | --- | --- | --- |
+| 38 | Owner authentication | Built (local) | Single allowlisted owner, server-side scrypt passphrase check, signed HttpOnly session cookie, every route gated by `src/proxy.ts` plus a server check in the rooms layout. 11 unit tests and 7 browser tests. See `OWNER-LOGIN.md`. |
+| 38 | Locked-by-default | Built (local) | With no owner configured, every route goes to a **Locked** login page with no form. Placeholder values from `.env.example` are rejected (tested). |
+| 38 | Session management | Partial | 12-hour sessions, sign-out on this device, sign out everywhere by rotating the session secret. No session list or per-device revoke yet. |
+| 38 | Login rate limiting | Partial | 5 failures → 15-minute lockout, in one server process only. Needs a shared store if it ever runs on several instances. |
+| 38 | Account recovery / MFA | Missing | Recovery is re-running `npm run auth:hash`. No passkey or authenticator yet. |
+| 38 | Owner login on a real host | Not connected | No host is chosen and no real owner values exist. Cody sets three server env vars himself (see `OWNER-LOGIN.md`). |
+| 38 | Security audit log | Partial | `audit_records` table is append-only and tested. Nothing writes to it yet. |
+| 37 | Secrets stay off the browser | Built (local) | Owner hash, session key, and email are server-only env vars; tests confirm the session cookie isn't readable from page JavaScript. The v2 app has no AI-key fields. |
+| 44 | Login on phone / Fold | Built (local) | Screenshots and no-overflow checks at 375×800 (phone), 344×882 (Fold closed), 768×900 (Fold open). Not tried on a physical Fold. |
+| 44 | Service worker privacy | Built (local) | Pages are never cached. Only public static files are cached, plus a content-free offline page. |
+| 46 | Database schema v2 | Built (local) | Nine Postgres migrations cover all 33 entities in section 46. Stable UUID ids and workspace row-level security. 9 tests on PGlite. See `DATA-MODEL.md`. |
+| 46 | Existing data migration | Built (local) | Tested against the real `server/db/schema.sql`: legacy memories, events, and vault rows keep their ids, gain a workspace, and old-style inserts still work. |
+| 46 | Database on a real server | Not connected | Not applied to any production, staging, Supabase, Neon, or Render database. |
+| 46 | App reads/writes the database | Missing | Rooms still use on-device storage. No API routes use the new tables yet. |
+| 46 | Real Postgres server compatibility | Unverified | Tested on PGlite only (Postgres 19 in WebAssembly). Managed hosts may block `CREATE ROLE`; migration 0009 handles that with a notice. |
+| 46 | Vector search | Missing | No pgvector yet. |
