@@ -93,13 +93,20 @@ Extra status words used here:
 | 38 | Login rate limiting | Partial | 5 failures → 15-minute lockout, in one server process only. Needs a shared store if it ever runs on several instances. |
 | 38 | Account recovery / MFA | Missing | Recovery is re-running `npm run auth:hash`. No passkey or authenticator yet. |
 | 38 | Owner login on a real host | Not connected | No host is chosen and no real owner values exist. Cody sets three server env vars himself (see `OWNER-LOGIN.md`). |
-| 38 | Security audit log | Partial | `audit_records` table is append-only and tested. Nothing writes to it yet. |
+| 38 | Security audit log | Partial | `audit_records` is append-only and tested. Every database write (documents, backup import, memories) now adds an audit row in the same transaction; reads and sign-ins are not logged. No audit screen yet. |
 | 37 | Secrets stay off the browser | Built (local) | Owner hash, session key, and email are server-only env vars; tests confirm the session cookie isn't readable from page JavaScript. The v2 app has no AI-key fields. |
 | 44 | Login on phone / Fold | Built (local) | Screenshots and no-overflow checks at 375×800 (phone), 344×882 (Fold closed), 768×900 (Fold open). Not tried on a physical Fold. |
 | 44 | Service worker privacy | Built (local) | Pages are never cached. Only public static files are cached, plus a content-free offline page. |
 | 46 | Database schema v2 | Built (local) | Nine Postgres migrations cover all 33 entities in section 46. Stable UUID ids and workspace row-level security. 9 tests on PGlite. See `DATA-MODEL.md`. |
 | 46 | Existing data migration | Built (local) | Tested against the real `server/db/schema.sql`: legacy memories, events, and vault rows keep their ids, gain a workspace, and old-style inserts still work. |
 | 46 | Database on a real server | Not connected | Not applied to any production, staging, Supabase, Neon, or Render database. |
-| 46 | App reads/writes the database | Missing | Rooms still use on-device storage. No API routes use the new tables yet. |
+| 46 | Server API behind owner login | Built (local) | `/api/storage/status`, `/api/documents/*`, `/api/memories/*`. Owner session required (401 otherwise), same-origin required for writes, workspace-scoped through the `mothership_app` role. 11 data-layer unit tests (plus schema and backup tests) and 9 browser tests. See `DATA-MODEL.md`. |
+| 46 | Today room on the database | Built (local) | Reads and writes focus, commitment, key tasks, evening review, habits, goals. Label says **Saved to database** or **Saved on this device**. Verified only against a local PGlite database. |
+| 46 | Second Brain room (memories) on the database | Partial | Add, list, archive, copy from device. Memories only: no knowledge library, no Brain Map, no search, no version history. |
+| 46 | Settings backup import/export | Built (local) | Import goes to the device and, if connected, the database. Export rebuilds a shell backup from the device and database. Credentials never imported or exported. Round-trip tested. |
+| 46 | Device fallback | Built (local) | With no database, or if a write fails, data is kept on the device with an honest label. Nothing is moved to the database without the owner pressing Copy. |
+| 46 | Other rooms on the database | Missing | Agent Board, Mission Control, Workflows, Files, Inbox and the rest are still placeholders. Their tables exist but no screen uses them. |
+| 46 | Remote database | Not connected | `postgres://` URLs are refused. There is no remote driver, and remote use would need a flag only Cody sets. No real database exists. |
+| 46 | Database on a real host | Unverified | The local PGlite database lives on the server's disk or in memory. A host with no persistent disk would lose it. Not tried on any real host. |
 | 46 | Real Postgres server compatibility | Unverified | Tested on PGlite only (Postgres 19 in WebAssembly). Managed hosts may block `CREATE ROLE`; migration 0009 handles that with a notice. |
 | 46 | Vector search | Missing | No pgvector yet. |

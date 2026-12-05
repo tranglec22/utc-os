@@ -2,9 +2,12 @@ import { defineConfig, devices } from "@playwright/test";
 import { randomBytes, scryptSync } from "node:crypto";
 
 /**
- * Two local servers from the same build:
- *   :3100  owner login configured with a TEST-ONLY passphrase (generated hash, random session key)
+ * Three local servers from the same build:
+ *   :3100  owner login configured (TEST-ONLY passphrase, generated hash, random session key)
+ *          plus a throwaway in-memory PGlite database, so rooms save "to database"
  *   :3101  nothing configured, to prove the app stays locked
+ *   :3102  owner login configured, database NOT available (a remote URL is given and must be refused),
+ *          so rooms fall back to "on this device"
  * These values exist only for this local test run. They are not real credentials.
  */
 export const E2E_OWNER_EMAIL = "owner@mothership.test";
@@ -23,6 +26,17 @@ const blankAuth = {
   MOTHERSHIP_ALLOW_INSECURE_COOKIE: "",
 };
 
+const SESSION_SECRET = randomBytes(48).toString("base64url");
+const PASSWORD_HASH = testOnlyHash(E2E_OWNER_PASSPHRASE);
+const ownerEnv = {
+  ...blankAuth,
+  MOTHERSHIP_OWNER_EMAIL: E2E_OWNER_EMAIL,
+  MOTHERSHIP_OWNER_PASSWORD_HASH: PASSWORD_HASH,
+  MOTHERSHIP_SESSION_SECRET: SESSION_SECRET,
+  // Plain http on 127.0.0.1 during tests only.
+  MOTHERSHIP_ALLOW_INSECURE_COOKIE: "1",
+};
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: false,
@@ -38,14 +52,7 @@ export default defineConfig({
       url: "http://127.0.0.1:3100/login",
       reuseExistingServer: false,
       timeout: 120000,
-      env: {
-        ...blankAuth,
-        MOTHERSHIP_OWNER_EMAIL: E2E_OWNER_EMAIL,
-        MOTHERSHIP_OWNER_PASSWORD_HASH: testOnlyHash(E2E_OWNER_PASSPHRASE),
-        MOTHERSHIP_SESSION_SECRET: randomBytes(48).toString("base64url"),
-        // Plain http on 127.0.0.1 during tests only.
-        MOTHERSHIP_ALLOW_INSECURE_COOKIE: "1",
-      },
+      env: { ...ownerEnv, MOTHERSHIP_DATABASE_URL: "pglite://memory" },
     },
     {
       command: "npx next start --port 3101",
@@ -53,6 +60,14 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120000,
       env: blankAuth,
+    },
+    {
+      command: "npx next start --port 3102",
+      url: "http://127.0.0.1:3102/login",
+      reuseExistingServer: false,
+      timeout: 120000,
+      // A remote-looking URL on purpose: the app must refuse it and fall back to the device.
+      env: { ...ownerEnv, MOTHERSHIP_DATABASE_URL: "postgres://app:not-a-real-password@db.invalid:5432/mothership" },
     },
   ],
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
