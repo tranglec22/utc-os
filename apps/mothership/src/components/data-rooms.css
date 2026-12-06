@@ -141,3 +141,25 @@
 .status-tag[data-tone="off"] { color: var(--ms-text-muted); }
 .safety-note { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--ms-gold-line); color: var(--ms-text-soft); font-size: 14px; }
 .list.editable li.wide { align-items: flex-start; }
+
+/* YouTube Release Queue */
+.count-row { list-style: none; margin: 8px 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 560px) { .count-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.count-row li { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--ms-glass-border); display: grid; gap: 2px; }
+.count-row li::before { display: none; }
+.count-row strong { font-size: 24px; color: var(--ms-gold-bright); }
+.count-row span { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ms-text-muted); }
+.batch { display: grid; gap: 8px; padding: 12px; margin-top: 12px; border-radius: 14px; border: 1px solid var(--ms-glass-border); }
+.batch[data-status="approved"] { border-color: var(--ms-gold-line); }
+.batch[data-status="rejected"] { opacity: 0.8; }
+.batch h3 { margin: 0; font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ms-gold-bright); }
+.batch p { margin: 0; }
+label.pick { display: flex; gap: 10px; align-items: flex-start; }
+label.pick input { flex: none; width: 22px; height: 22px; margin-top: 2px; min-height: 0; }
+.release-item[data-skipped="true"] { opacity: 0.7; }
+
+/* Keep wide form controls (date, time, number) from stretching the whole room past the screen. */
+.glass-panel.stack { grid-template-columns: minmax(0, 1fr); }
+.form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.room-form input, .room-form select, .room-form textarea { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.status-tag { max-width: 100%; white-space: normal; }

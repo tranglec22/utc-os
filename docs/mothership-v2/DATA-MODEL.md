@@ -117,6 +117,8 @@ Local development is the default. A hosted Postgres path exists as code only (se
 | Watchers & Autopilot | `watchers` (new) | A watch list: kind (the ten spec kinds or custom), name, target, cadence. `enabled` and `last_run_at` are never set by the app, and a check constraint refuses `enabled` without a recorded run. Row-level security and `mothership_app` grants. | `watch-list` |
 
 - **Audit.** `agent.seed`, `agent.update`, `agent.device_copy`, `approval.create`, `approval.update`, `skill.*`, `watcher.*`, `<kind>.device_copy`. Details hold field names and enum values, never summaries, notes, instructions or targets.
+**Rooms (part 4): YouTube Release Queue** (migration `0013`, `release_items` and `release_batches`, own routes under `/api/release`). A plan and an approval step; it never uploads. See `RELEASE-QUEUE.md`. Device fallback key `release-queue`. The database enforces: visibility is private or unlisted, a batch is only waiting, approved or rejected, a decision needs a person and a time and is final, videos in a decided batch are locked, a batch with videos that are not ready can't be approved, `file_label` can't contain a slash, and a snippet always goes to YouTube Shorts.
+
 - **Races.** An update must carry the `rev` the screen last saw. A stale `rev` is a 409. For approvals the revision is the status, so only the first decision wins.
 
 - **Races.** An update must carry the `rev` the screen last saw. A stale `rev` is a 409, the screen says "This changed somewhere else", and reloads. (For the inbox, which has no `updated_at`, the revision is its status and notes.)

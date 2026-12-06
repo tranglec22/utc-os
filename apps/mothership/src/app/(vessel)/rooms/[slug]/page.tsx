@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ApprovalsScreen } from "@/components/rooms/ApprovalsScreen";
 import { BotCityScreen } from "@/components/rooms/BotCityScreen";
+import { ReleaseQueueScreen } from "@/components/rooms/ReleaseQueueScreen";
 import { SkillsScreen } from "@/components/rooms/SkillsScreen";
 import { WatchersScreen } from "@/components/rooms/WatchersScreen";
 import { AgentBoardScreen } from "@/components/rooms/AgentBoardScreen";
@@ -38,6 +39,7 @@ export default async function RoomPage({
   if (room.id === "music" || room.id === "jukebox") return <MusicDeck room={room} />;
   if (room.id === "bot-city") return <BotCityScreen />;
   if (room.id === "approvals") return <ApprovalsScreen />;
+  if (room.id === "release-queue") return <ReleaseQueueScreen />;
   if (room.id === "skills") return <SkillsScreen />;
   if (room.id === "watchers") return <WatchersScreen />;
   return <RoomPlaceholder room={room} />;

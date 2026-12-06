@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { randomBytes, scryptSync } from "node:crypto";
 import { ensureE2eMedia } from "./tests/e2e-media";
+import { ensureE2eManifest } from "./tests/e2e-manifest";
 
 /**
  * Three local servers from the same build:
@@ -30,8 +31,10 @@ const blankAuth = {
   MOTHERSHIP_MEDIA_DIR: "",
   MOTHERSHIP_MEDIA_URLS: "",
   MOTHERSHIP_MEDIA_MANIFEST: "",
+  MOTHERSHIP_RELEASE_MANIFEST: "",
 };
 const e2eMediaDir = ensureE2eMedia();
+const e2eManifest = ensureE2eManifest();
 
 const SESSION_SECRET = randomBytes(48).toString("base64url");
 const PASSWORD_HASH = testOnlyHash(E2E_OWNER_PASSPHRASE);
@@ -59,7 +62,7 @@ export default defineConfig({
       url: "http://127.0.0.1:3100/login",
       reuseExistingServer: false,
       timeout: 120000,
-      env: { ...ownerEnv, MOTHERSHIP_DATABASE_URL: "pglite://memory", MOTHERSHIP_MEDIA_DIR: e2eMediaDir },
+      env: { ...ownerEnv, MOTHERSHIP_DATABASE_URL: "pglite://memory", MOTHERSHIP_MEDIA_DIR: e2eMediaDir, MOTHERSHIP_RELEASE_MANIFEST: e2eManifest },
     },
     {
       command: "npx next start --port 3101",

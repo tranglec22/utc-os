@@ -1,0 +1,5 @@
+# Private release manifests and media. These name private video files and must never be committed.
+uploads.json
+**/uploads.json
+lwn-private-media/
+**/lost-in-the-fire/
